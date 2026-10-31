@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#050403;display:flex;height:100vh}#raw{width:40%;display:flex;align-items:center;justify-content:center}#raw svg{height:92vh;width:auto}#raw .body{fill:#3a3028}#raw .shade{fill:#1c1612}#raw .hi{fill:#8a7a66}#raw .line{stroke:#d8b46a}#raw .spark{fill:#fff}canvas{width:60%;height:100vh}</style>
+<script type="importmap">{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/addons/" } }</script></head>
+<body><div id="raw"></div><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { FIGS } from '../js/figures.js';
+import { figure } from '../js/fx/figure.js';
+const q = new URLSearchParams(location.search), name = q.get('f') || 'CHRISTINE_STAR', mode = q.get('mode') || 'glow';
+document.getElementById('raw').innerHTML = FIGS[name];
+const c = document.getElementById('c'); const r = new THREE.WebGLRenderer({ canvas: c, antialias: true }); r.setPixelRatio(1.5);
+r.setSize(c.clientWidth, c.clientHeight, false);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x050403);
+const cam = new THREE.PerspectiveCamera(30, c.clientWidth / c.clientHeight, 0.1, 50); cam.position.set(+(q.get('cx')||0.4), 0.95, 4.2); cam.lookAt(0, 0.9, 0);
+const f = figure(FIGS[name], { mode, height: +(q.get('h')||1.8), count: +(q.get('n')||52000) }); s.add(f);
+let t = 0; (function loop(){ requestAnimationFrame(loop); t += 1/60; f.userData.update?.(t); r.render(s, cam); })();
+setTimeout(() => window.__ready = true, 2500);
+</script></body></html>

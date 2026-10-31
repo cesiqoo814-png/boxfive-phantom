@@ -1,0 +1,10 @@
+{
+  "toccata": { "file": "toccata.m4a", "loop": false, "gain": 0.95 },
+  "jewel": { "file": "jewel.m4a", "loop": false, "gain": 0.9 },
+  "angel": { "file": "berceuse.m4a", "loop": true, "gain": 0.75 },
+  "barcarolle": { "file": "barcarolle.m4a", "loop": true, "gain": 0.85 },
+  "roof": { "file": "chopin.m4a", "loop": true, "gain": 0.8 },
+  "waltz": { "file": "waltz.m4a", "loop": true, "gain": 0.85 },
+  "danse": { "file": "danse.m4a", "loop": false, "gain": 0.9 },
+  "tutti": { "file": "tutti.m4a", "loop": false, "gain": 0.9 }
+}

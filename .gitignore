@@ -1,0 +1,12 @@
+# third-party downloads and raw sources (large; re-fetch / rebuild with tools/)
+dl/
+assets/raw/
+assets/chars/
+research/dl_*/
+# screenshots, deploy copies, logs, local deps
+review/
+deploy/
+node_modules/
+.wrangler/
+*.log
+.DS_Store

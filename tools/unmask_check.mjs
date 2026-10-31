@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+await p.goto(`http://127.0.0.1:${process.env.PORT}/?scene=5&t=9&fixed&lang=both`, { waitUntil: 'load' });
+await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
+await p.waitForTimeout(2500);
+const ok = await p.evaluate(() => { const o = window.__ctx.cur().scene.getObjectByName('phantom_organ'); if (!o) return 'no actor'; o.userData.unmask(); return 'unmask called'; });
+await p.waitForTimeout(2500);
+await p.screenshot({ path: 'review/v4/unmask.png', clip: { x: 500, y: 200, width: 600, height: 500 } });
+console.log(ok, errs.length ? errs : 'no errors'); await b.close();

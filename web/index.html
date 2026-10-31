@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Box Five · The Phantom of the Opera — 五号包厢 · 歌剧魅影</title>
+<meta name="description" content="An interactive evening inside The Phantom of the Opera. 走进《歌剧魅影》的交互之夜。">
+<meta property="og:title" content="Box Five · The Phantom of the Opera">
+<meta property="og:description" content="Take your seat in Box Five. 请入座五号包厢。">
+<meta property="og:image" content="og.jpg">
+<meta name="theme-color" content="#050403">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }</script>
+</head>
+<body data-lang="both">
+<canvas id="gl"></canvas>
+
+<div id="hots"></div>
+
+<header id="top">
+  <a class="mark" href="#" onclick="return false"><b>BOX FIVE</b><span>五号包厢</span></a>
+  <nav>
+    <div class="lang"><button data-setlang="zh">中</button><button data-setlang="both">双</button><button data-setlang="en">EN</button></div>
+    <button id="snd" title="Sound"><i></i><i></i><i></i><i></i></button>
+    <button id="progBtn"><span data-t="ui.programme"></span></button>
+  </nav>
+</header>
+
+<div id="where"></div>
+<div id="chapter"></div>
+<div id="sub"></div>
+<div id="hint"></div>
+<button id="next"><span data-t="ui.next"></span><svg viewBox="0 0 40 12"><path d="M0 6h37M32 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1"/></svg></button>
+<div id="ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26"/><circle class="p" cx="30" cy="30" r="26"/></svg></div>
+
+<section id="gate">
+  <div class="gwrap">
+    <div class="pre" data-t="ui.gatePre"></div>
+    <h1><span class="l1">The Phantom</span><span class="l2">of the Opera</span></h1>
+    <div class="zhT">歌剧魅影</div>
+    <div class="tag" data-t="ui.gateTag"></div>
+    <div class="row"><button id="enter"><span data-t="ui.enter"></span></button></div>
+    <div class="snd" data-t="ui.sound"></div>
+  </div>
+</section>
+
+<section id="prog">
+  <div class="pin">
+    <button class="x" aria-label="close">×</button>
+    <div class="ph" data-t="ui.programme"></div>
+    <div class="pt">The Phantom of the Opera</div>
+    <ol></ol>
+    <div class="pf"><span data-t="ui.box"></span> <a href="https://agent.space/" target="_blank" rel="noopener">agent.space ↗</a></div>
+  </div>
+</section>
+
+<section id="card"><div class="inner"></div></section>
+
+<section id="playbill">
+  <div class="pb">
+    <div class="pbk" data-t="ui.fin"></div>
+    <h3>The Phantom of the Opera</h3>
+    <div class="pbz">歌剧魅影</div>
+    <div class="pbq" data-t="ui.finQuote"></div>
+    <div class="cols">
+      <div><b data-t="ui.c1k"></b><span data-t="ui.c1v"></span></div>
+      <div><b data-t="ui.c2k"></b><span data-t="ui.c2v"></span></div>
+      <div><b data-t="ui.c3k"></b><span data-t="ui.c3v"></span></div>
+    </div>
+    <div class="ticket">
+      <div class="tl"><i>ADMIT ONE</i><b>LOGE Nº 5</b><span data-t="ui.ticketSub"></span></div>
+      <a class="tr" href="https://agent.space/" target="_blank" rel="noopener"><i data-t="ui.boxOffice"></i><b>agent.space</b></a>
+    </div>
+    <div class="pbb"><button id="again" data-t="ui.again"></button><button id="creditsBtn" data-t="ui.credits"></button></div>
+  </div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

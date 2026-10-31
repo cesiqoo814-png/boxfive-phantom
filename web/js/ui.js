@@ -1,0 +1,155 @@
+import * as THREE from 'three';
+import { T } from './content.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const v3 = new THREE.Vector3();
+
+export class UI {
+  constructor() {
+    this.lang = 'both';
+    this.cardOpen = false; this.progOpen = false;
+    this.subKey = null; this.hots = new Map(); this.hintKey = null;
+  }
+  async init(ctx) {
+    this.ctx = ctx;
+    const q = ctx.Q.get('lang');
+    this.lang = q || localStorage.getItem('pho.lang') || 'both';
+    document.body.dataset.lang = this.lang;
+    if (ctx.Q.has('clean')) document.body.classList.add('clean');
+    this.sub = $('#sub'); this.hint = $('#hint'); this.hotsEl = $('#hots'); this.card = $('#card');
+    this.chap = $('#chapter'); this.nextBtn = $('#next'); this.ring = $('#ring'); this.prog = $('#prog');
+    this.where = $('#where');
+    // language toggle
+    for (const b of document.querySelectorAll('[data-setlang]')) b.addEventListener('click', () => this.setLang(b.dataset.setlang));
+    this.setLang(this.lang);
+    $('#snd').addEventListener('click', () => { const on = ctx.audio.toggle(); $('#snd').classList.toggle('off', !on); });
+    $('#progBtn').addEventListener('click', () => this.toggleProg());
+    $('#prog .x').addEventListener('click', () => this.toggleProg(false));
+    this.card.addEventListener('click', (e) => { if (e.target === this.card || e.target.closest('.x')) this.closeCard(); });
+    this.nextBtn.addEventListener('click', () => this.onNext?.());
+    this.fill();
+    try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]); } catch {}
+  }
+  t(o) { // bilingual object -> html according to lang
+    if (o == null) return '';
+    if (typeof o === 'string') return o;
+    if (this.lang === 'zh') return `<span class="zh">${o.zh}</span>`;
+    if (this.lang === 'en') return `<span class="en">${o.en}</span>`;
+    return `<span class="zh">${o.zh}</span><span class="en">${o.en}</span>`;
+  }
+  setLang(l) {
+    this.lang = l; localStorage.setItem('pho.lang', l); document.body.dataset.lang = l;
+    for (const b of document.querySelectorAll('[data-setlang]')) b.classList.toggle('on', b.dataset.setlang === l);
+    this.fill();
+    this.subKey = null; this.hintKey = null;
+    for (const [, h] of this.hots) h.lab.innerHTML = this.t(h.def.label || T.cards[h.def.card]?.title);
+    if (this.cardOpen && this.cardKey) this.openCard(this.cardKey);
+  }
+  fill() { for (const e of document.querySelectorAll('[data-t]')) { const k = e.dataset.t.split('.'); let o = T; for (const p of k) o = o?.[p]; e.innerHTML = this.t(o); } this.buildProg(); }
+  buildProg() {
+    const list = $('#prog ol'); if (!list || !this.scenes) return;
+    list.innerHTML = '';
+    this.scenes.forEach((s, i) => {
+      if (s.hidden) return;
+      const li = el('li', i === this.cur ? 'on' : '', `<b>${s.num || ''}</b>${this.t(T.scenes[s.id]?.title)}`);
+      li.addEventListener('click', () => { this.toggleProg(false); this.onNav?.(i); });
+      list.appendChild(li);
+    });
+  }
+  toggleProg(v = !this.progOpen) { this.progOpen = v; this.prog.classList.toggle('open', v); }
+  sceneChange(i, def, list) {
+    this.scenes = list; this.cur = i; this.buildProg();
+    this.clearHots(); this.sub.classList.remove('on'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
+    this.nextBtn.classList.remove('on');
+    const S = T.scenes[def.id] || {};
+    this.where.innerHTML = def.hidden ? '' : `<i>${def.act || ''}</i> ${this.t(S.title)}`;
+    document.body.dataset.scene = def.id;
+    if (S.title && !def.noChapter) {
+      this.chap.innerHTML = `<div class="act">${this.t(S.act)}</div><div class="ttl">${this.t(S.title)}</div>${S.where ? `<div class="whr">${this.t(S.where)}</div>` : ''}`;
+      this.chap.classList.remove('on'); void this.chap.offsetWidth;
+      this.chapUntil = (def.chapterAt || 0.6);
+      this.chapShown = false;
+    } else this.chapUntil = -1;
+  }
+  clearHots() { for (const [, h] of this.hots) h.el.remove(); this.hots.clear(); }
+  update(dt, s, ctx) {
+    const def = s.def, S = T.scenes[def.id] || {};
+    // chapter card
+    if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil) { this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2); }
+    if (this.chapShown && s.t > this.chapHide) this.chap.classList.remove('on');
+    // subtitles: s.sub (key set by scene) or timed lines
+    let key = s.sub ?? null;
+    if (key == null && S.lines) for (const [t0, d, k] of S.lines) if (s.t >= t0 && s.t < t0 + d) key = k;
+    if (key !== this.subKey) {
+      this.subKey = key;
+      const line = key != null ? (S.sub?.[key]) : null;
+      if (line) { this.sub.innerHTML = this.t(line); this.sub.classList.add('on'); }
+      else this.sub.classList.remove('on');
+    }
+    // hint
+    const hk = s.hint ?? null;
+    if (hk !== this.hintKey) {
+      this.hintKey = hk;
+      const h = hk ? (S.hints?.[hk] || T.ui.hints?.[hk]) : null;
+      if (h) { this.hint.innerHTML = this.t(h); this.hint.classList.add('on'); } else this.hint.classList.remove('on');
+    }
+    // next button
+    this.nextBtn.classList.toggle('on', !!s.ready && !this.cardOpen && !s.items);
+    // hotspots
+    const want = new Set();
+    for (const hd of s.hotspots || []) {
+      if (hd.when && !hd.when(s)) continue;
+      want.add(hd.id);
+      let h = this.hots.get(hd.id);
+      if (!h) {
+        const e = el('button', 'hot' + (hd.cls ? ' ' + hd.cls : ''), `<span class="dot"></span><span class="lab"></span>`);
+        e.addEventListener('click', (ev) => { ev.stopPropagation(); ctx.audio.sfx?.('tick'); if (hd.onClick) hd.onClick(ctx); if (hd.card) this.openCard(hd.card); });
+        e.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        this.hotsEl.appendChild(e);
+        h = { el: e, def: hd, lab: e.querySelector('.lab'), seen: false };
+        h.lab.innerHTML = this.t(hd.label || T.cards[hd.card]?.title);
+        this.hots.set(hd.id, h);
+        requestAnimationFrame(() => e.classList.add('on'));
+      }
+      const p = typeof hd.pos === 'function' ? hd.pos(s) : hd.pos;
+      v3.copy(p).project(s.camera);
+      const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+      h.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px)`;
+      h.el.classList.toggle('off', !vis);
+      h.el.classList.toggle('left', v3.x > 0.45);
+    }
+    for (const [id, h] of this.hots) if (!want.has(id)) { h.el.remove(); this.hots.delete(id); }
+    // hold ring
+    const hp = s.holdProgress || 0;
+    this.ring.classList.toggle('on', hp > 0.001);
+    if (hp > 0.001) {
+      this.ring.style.transform = `translate(${ctx.pointer.px}px, ${ctx.pointer.py}px)`;
+      this.ring.style.setProperty('--p', hp.toFixed(3));
+    }
+  }
+  openCard(key) {
+    const c = T.cards[key]; if (!c) return;
+    this.cardKey = key; this.cardOpen = true;
+    const body = this.lang === 'en' ? `<p class="en">${c.body.en}</p>` : this.lang === 'zh' ? `<p class="zh">${c.body.zh}</p>` : `<p class="zh">${c.body.zh}</p><p class="en">${c.body.en}</p>`;
+    const facts = (c.facts || []).map((f) => `<li><b>${typeof f.v === "object" ? (this.lang === "en" ? f.v.en : f.v.zh) : f.v}</b>${this.t(f.k)}</li>`).join("");
+    $('.inner', this.card).innerHTML = `
+      <button class="x" aria-label="close">×</button>
+      ${c.img ? `<figure><img src="${c.img}" alt=""><figcaption>${c.credit || ''}</figcaption></figure>` : ''}
+      <div class="kick">${this.t(c.kicker)}</div>
+      <h2>${this.t(c.title)}</h2>
+      ${facts ? `<ul class="facts">${facts}</ul>` : ''}
+      <div class="body">${body}</div>
+      ${c.src ? `<div class="src">${c.src}</div>` : ''}`;
+    this.card.classList.add('open');
+    this.ctx.audio.duck?.(true);
+  }
+  openLetter(L) {
+    this.cardKey = null; this.cardOpen = true;
+    const body = this.lang === 'en' ? `<p class="en">${L.body.en}</p>` : this.lang === 'zh' ? `<p class="zh">${L.body.zh}</p>` : `<p class="zh">${L.body.zh}</p><p class="en">${L.body.en}</p>`;
+    $('.inner', this.card).innerHTML = `<button class="x" aria-label="close">×</button>
+      <div class="letter"><div class="seal"></div><div class="kick">${this.t(T.ui.letterK)}</div><h2>${this.t(L.title)}</h2><div class="body">${body}</div><div class="sig">${L.sig || 'O.G.'}</div></div>`;
+    this.card.classList.add('open'); this.ctx.audio.duck?.(true);
+  }
+  closeCard() { this.cardOpen = false; this.card.classList.remove('open'); this.ctx.audio.duck?.(false); }
+}
