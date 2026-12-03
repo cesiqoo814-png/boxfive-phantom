@@ -47,7 +47,7 @@ export default {
         const r = await G.choice({ title: { zh: '吊灯上方，那个熟悉的影子正在解开配重的绳子。', en: 'Above the chandelier, a familiar shadow is untying the counterweight.' }, options: [
           { id: 'call', label: { zh: '喊他的名字', en: 'Call his name' }, note: { zh: '“埃里克！”', en: '“Erik!”' } },
           { id: 'quiet', label: { zh: '不出声', en: 'Say nothing' }, note: { zh: '他不会听你的', en: 'He would not listen' } }] });
-        S.hold = false;
+        S.hold = false; G.flag('called', r);
         if (r === 'call') { G.flag('spared', true); G.rel('E', 1); S.sayNow('call', 5); }
       }
       ctx.game.objective({ zh: '它要掉下来了！跑到左边的侧过道', en: 'It is coming down! Run to the side aisle on the left' });

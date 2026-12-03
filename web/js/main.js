@@ -209,7 +209,8 @@ function setP(e) {
   const nx = (m.x / VP.w) * 2 - 1, ny = -(m.y / VP.h) * 2 + 1;
   P.dx += nx - P.x; P.dy += ny - P.y; P.x = nx; P.y = ny; P.px = m.x; P.py = m.y;
 }
-const lookK = TOUCH ? 0.0062 : 0.0045;
+// drag the view like grabbing the scene: a full-width drag turns about one field of view
+const lookK = () => { const c = curS?.camera; const fov = (c ? c.fov : 50) * Math.PI / 180; return (fov * Math.max(1, ctx.aspect)) / Math.max(320, VP.w) * (TOUCH ? 1.0 : 0.85); };
 addEventListener('pointermove', (e) => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (touches.size === 2) { // two fingers: pinch to zoom
@@ -224,7 +225,7 @@ addEventListener('pointermove', (e) => {
   if (P.down) {
     const d = VP.mapDelta(mx, my);
     P.moved += Math.hypot(d.x, d.y);
-    if (P.moved > (TOUCH ? 9 : 5) && curS?.player && !curS.noDragLook && !ctx.ui.cardOpen && !ctx.game?.mapOpen) curS.player.look(d.x * lookK, -d.y * lookK);
+    if (P.moved > (TOUCH ? 9 : 5) && curS?.player && !curS.noDragLook && !ctx.ui.cardOpen && !ctx.game?.mapOpen) { const k = lookK(); curS.player.look(d.x * k, -d.y * k); }
   }
 });
 canvas.addEventListener('pointerdown', (e) => {
@@ -237,14 +238,17 @@ addEventListener('pointercancel', (e) => { endTouch(e); P.down = false; lastXY =
 addEventListener('pointerup', (e) => {
   const wasPinch = touches.size >= 2; endTouch(e); lastXY = null;
   if (!P.down) return; setP(e); P.down = false; if (wasPinch) return;
-  const click = P.moved < 8 && P.hold < 0.35;
-  if (click && curS?.sub) curS.skip?.();
+  const click = P.moved < (TOUCH ? 12 : 8) && P.hold < 0.45;
+  // a tap inside a close-up (opera glasses, telescope) just steps back out of it
+  if (click && curS && (curS.zoomed || curS.scope) && !curS.player?.locked && !ctx.game?.choiceOpen) { ctx.game.back(curS, ctx); return; }
   if (click && curS && !ctx.ui.cardOpen && ctx.game) { if (ctx.game.click(curS, ctx)) return; }
+  if (click && curS?.sub && !TOUCH) curS.skip?.();
   const r = curS?.onUp?.(ctx, e, click);
   if (click && !r && curS && ctx.game) ctx.game.floorClick(curS, ctx);
 });
 addEventListener('keydown', (e) => {
   if (ui.cardOpen) { if (e.key === 'Escape' || e.key === ' ') { ui.closeCard(); e.preventDefault(); } return; }
+  if (ui.progOpen && e.key === 'Escape') { ui.toggleProg(false); return; }
   if (ctx.game?.jour.classList.contains('open') && e.key === 'Escape') { ctx.game.jour.classList.remove('open'); return; }
   if (e.key === 'Escape' || e.key === 'Backspace') { ctx.game?.back(curS, ctx); return; }
   if (e.key === ' ' && !curS?.captureKeys) { e.preventDefault(); curS?.skip?.(); return; }
@@ -302,12 +306,12 @@ function applyGrade(dt) {
   U.uVig.value += (g.vig - U.uVig.value) * k;
   U.uGrain.value += (g.grain - U.uGrain.value) * k;
   U.uOld.value += (g.old - U.uOld.value) * k;
-  U.uCA.value += (g.ca - U.uCA.value) * k;
+  U.uCA.value += (g.ca * 0.55 - U.uCA.value) * k;
   tint.setRGB(...g.tint); U.uTint.value.lerp(tint, k);
   flash.setRGB(...g.flash); U.uFlash.value.lerp(flash, 1 - Math.exp(-dt * 10));
-  bloom.strength += (g.bloom - bloom.strength) * k;
-  bloom.radius += (g.bloomR - bloom.radius) * k;
-  bloom.threshold += (g.bloomT - bloom.threshold) * k;
+  bloom.strength += (g.bloom * 0.62 - bloom.strength) * k;
+  bloom.radius += (g.bloomR * 0.8 - bloom.radius) * k;
+  bloom.threshold += (Math.min(0.97, g.bloomT + 0.06) - bloom.threshold) * k;
 }
 function draw(s, rt) {
   s.camera.aspect = ctx.aspect; s.camera.updateProjectionMatrix();
@@ -315,7 +319,7 @@ function draw(s, rt) {
   renderer.clear();
   renderer.render(s.scene, s.camera);
   const D = dofMat.uniforms, dof = s.dof || {};
-  D.uNear.value = s.camera.near; D.uFar.value = s.camera.far; D.uFocus.value = dof.focus ?? 5; D.uAper.value = Q.has('nodof') || lowFx ? 0 : (dof.aper ?? 0);
+  D.uNear.value = s.camera.near; D.uFar.value = s.camera.far; D.uFocus.value = dof.focus ?? 5; D.uAper.value = Q.has('nodof') || lowFx ? 0 : (dof.aper ?? 0) * 0.5;
   renderer.setRenderTarget(rt); renderer.render(dofScene, fsCam);
   if (bloom.enabled !== false) bloom.render(renderer, null, rt, 0, false);
 }

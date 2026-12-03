@@ -109,3 +109,18 @@ export const MAP_SVG = `
 <path id="mpass" d="M521 236 C 560 330, 760 360, 905 492" fill="none" stroke="#e7bd62" stroke-width="1.5" stroke-dasharray="3 6" opacity="0"/>
 <g id="mpins"></g>
 </svg>`;
+
+// every choice that branches the story, for the story tree on the ending screen
+export const CHOICES = [
+  { n: 0, key: 'auction', q: b('665 号拍品', 'Lot 665'), o: { bid: b('买下八音盒', 'Buy the music box'), let: b('让给老人', 'Let the old man have it') } },
+  { n: 1, key: 'box5', q: b('他的座位', 'His seat'), o: { leave: b('空出座位', 'Leave it empty'), stay: b('坐着不动', 'Stay put') } },
+  { n: 1, key: 'mirror', q: b('镜中的手', 'The hand in the mirror'), o: { take: b('握住他的手', 'Take his hand'), raoul: b('喊劳尔', 'Call Raoul') } },
+  { n: 1, key: 'siren', q: b('湖上的歌声', 'The song on the lake'), o: { go: b('俯身去听', 'Listen'), ears: b('捂住耳朵', 'Cover your ears') } },
+  { n: 1, key: 'unmask', q: b('他的面具', 'His mask'), o: { leave: b('不碰它', 'Leave it'), take: b('摘下来', 'Take it off') } },
+  { n: 2, key: 'roof', q: b('雪中的他', 'Him in the snow'), o: { stay: b('陪他站着', 'Stand with him'), go: b('假装没看见', 'Look away') } },
+  { n: 3, key: 'called', q: b('吊灯上方', 'Above the chandelier'), o: { call: b('喊他的名字', 'Call his name'), quiet: b('不出声', 'Stay silent') } },
+  { n: 4, key: 'mask', q: b('舞会面具', 'Your mask'), o: { white: b('白色半脸', 'White half mask'), sun: b('金色太阳', 'Gold sun'), skull: b('红色骷髅', 'Red skull') } },
+  { n: 4, key: 'redDeath', q: b('红死神', 'The Red Death'), o: { follow: b('跟上去', 'Follow him'), stay: b('留在灯下', 'Stay in the light') } },
+  { n: 5, key: 'cell', q: b('蝎子还是蚂蚱', 'Scorpion or grasshopper'), o: { scorpion: b('转蝎子', 'The scorpion'), grass: b('转蚂蚱', 'The grasshopper') } },
+];
+export const STORY_ITEMS = ['musicbox', 'envelope', 'girynote', 'fan', 'page1', 'page2', 'page3', 'manuscript', 'mask'];

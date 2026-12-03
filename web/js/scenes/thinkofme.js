@@ -56,7 +56,7 @@ export default {
     const r = rose(); r.position.copy(box.pos).addScaledVector(box.nrm, 0.13).addScaledVector(tan, -0.32); r.position.y += 1.09;
     r.rotation.set(0, Math.atan2(box.nrm.x, box.nrm.z) + 1.2, Math.PI / 2 - 0.1); r.scale.setScalar(1.25); scene.add(r);
     // Christine
-    const chr = roam ? new THREE.Group() : actor('christine_star_sing', { dis: 1, rim: 0x100c08 }); chr.userData.dis ||= () => {}; chr.position.copy(stagePos); scene.add(chr);
+    const chr = roam ? new THREE.Group() : actor('christine_star_sing', { dis: 1, rim: 0x100c08, intensity: 0.5 }); chr.userData.dis ||= () => {}; chr.position.copy(stagePos); scene.add(chr);
     chr.lookAt(seat.x, STAGE_Y, seat.z); chr.rotation.y += -0.25;
     const spotA = new THREE.Vector3(0, 13.5, 22), spotT = stagePos.clone().add(new THREE.Vector3(0, 0.9, 0));
     const fs = new THREE.SpotLight(0xfff2e0, 38, 50, 0.07, 0.5, 1.2); fs.position.copy(spotA); fs.target.position.copy(stagePos); scene.add(fs, fs.target);

@@ -58,7 +58,7 @@ export function actor(name, o = {}) {
     const mine = svg;
     buildFigure(mine, bo).then((d) => {
       if (mine !== svg) return;
-      const mo = { ...look, ...tone, ...(tintC ? { color: tintC, lineColor: tintC.clone().lerp(new THREE.Color(0xffffff), 0.45) } : {}), form: 1 };
+      const mo = { ...look, ...tone, ...(o.intensity != null ? { intensity: o.intensity } : {}), ...(tintC ? { color: tintC, lineColor: tintC.clone().lerp(new THREE.Color(0xffffff), 0.45) } : {}), form: 1 };
       if (fig) { pivot.remove(fig); fig.traverse((c) => { c.geometry?.dispose(); c.material?.dispose?.(); }); }
       fig = figureMesh(d, mo); pivot.add(fig);
       fig.traverse((c) => { if (c.isMesh || c.isPoints) c.onBeforeRender = face; });

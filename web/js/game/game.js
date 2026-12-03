@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { glow } from '../fx/core.js';
 import { T } from '../content.js';
 import '../content2.js';
-import { LOC, NIGHTS, QUESTS, QUEST_DONE, ITEMS, REL, MAP_SVG } from './world.js';
+import { LOC, NIGHTS, QUESTS, QUEST_DONE, ITEMS, REL, MAP_SVG, CHOICES, STORY_ITEMS } from './world.js';
 import { VP, store, vibrate, XHS, TOUCH } from '../platform.js';
 
 // Game layer: five nights over a map of the opera house; three relationships; quests; seven endings.
@@ -17,14 +17,19 @@ export class Game {
   static async load() { try { return await store.get(SAVE); } catch (e) { return null; } }
   constructor(ctx, save) {
     this.ctx = ctx;
-    const base = { v: 3, letters: [], seen: [], endings: [], snaps: {}, ...fresh() };
+    // letters, seen cards, endings and the ever-taken choices/items/quests survive across playthroughs
+    const base = { v: 3, letters: [], seen: [], endings: [], snaps: {}, ever: {}, everItems: [], everQuests: [], help: false, ...fresh() };
     this.s = save && save.v === 3 ? { ...base, ...save } : base;
     this.items = []; this.hover = null; this.choiceOpen = false; this.mapOpen = false;
     this.dom();
   }
   save() { store.set(SAVE, this.s); }
   newGame() { Object.assign(this.s, fresh()); this.save(); }
-  flag(k, v) { if (v === undefined) return this.s.flags[k]; this.s.flags[k] = v; this.save(); }
+  flag(k, v) {
+    if (v === undefined) return this.s.flags[k]; this.s.flags[k] = v;
+    if (CHOICES.some((c) => c.key === k) && typeof v === 'string') { const e = (this.s.ever[k] ||= []); if (!e.includes(v)) e.push(v); }
+    this.save();
+  }
   // relationships: E (Erik's trust), C (Christine: + toward Erik, − toward Raoul), R (Raoul's friendship)
   rel(ax, d, quiet) {
     if (!d) return; this.s[ax] += d; this.save();
@@ -33,12 +38,12 @@ export class Game {
   get E() { return this.s.E; } get C() { return this.s.C; } get R() { return this.s.R; }
   favor(n) { this.rel('E', n); } // old API
   has(id) { return this.s.items.includes(id); }
-  give(id, quiet) { if (this.has(id)) return; this.s.items.push(id); this.save(); if (!quiet && ITEMS[id]) this.toast({ zh: '获得：' + ITEMS[id].zh, en: 'You take: ' + ITEMS[id].en }); this.count(); }
+  give(id, quiet) { if (this.has(id)) return; this.s.items.push(id); const ev = id.startsWith('mask_') ? 'mask' : id; if (!this.s.everItems.includes(ev)) this.s.everItems.push(ev); this.save(); if (!quiet && ITEMS[id]) this.toast({ zh: '获得：' + ITEMS[id].zh, en: 'You take: ' + ITEMS[id].en }); this.count(); }
   take(id) { this.s.items = this.s.items.filter((x) => x !== id); this.save(); }
   quest(id, step) {
     const q = this.s.quests; if (step === undefined) return q[id];
     if (q[id] === 'done' || (typeof q[id] === 'number' && step !== 'done' && step <= q[id])) return;
-    q[id] = step; this.save();
+    q[id] = step; if (step === 'done' && !this.s.everQuests.includes(id)) this.s.everQuests.push(id); this.save();
     const Q = QUESTS[id]; this.toast({ zh: (step === 'done' ? '支线完成：' : step === 0 ? '新支线：' : '支线更新：') + Q.t.zh, en: (step === 'done' ? 'Quest complete: ' : step === 0 ? 'New quest: ' : 'Quest updated: ') + Q.t.en }, 3000, 'quest');
     this.count();
   }
@@ -51,7 +56,10 @@ export class Game {
   // ---------------- DOM ----------------
   dom() {
     const root = document.getElementById('app') || document.body;
+    this.marks = el('div', 'gmarks'); root.insertBefore(this.marks, document.getElementById('hots'));
     root.append(
+      this.help = el('section', 'ghelp', '<div class="gh"><button class="x">×</button><div class="ghc"></div></div>'),
+      this.tree = el('section', 'gtree', '<div class="gt"><button class="x">×</button><div class="gtc"></div></div>'),
       this.obj = el('div', 'gobj'),
       this.lab = el('div', 'glab'),
       this.toastEl = el('div', 'gtoast'),
@@ -64,6 +72,9 @@ export class Game {
     const nav = document.querySelector('#top nav');
     this.jbtn = el('button', 'gjbtn', '<span class="ic"></span><b>0</b>');
     nav.insertBefore(this.jbtn, nav.firstChild);
+    this.hbtn = el('button', 'ghbtn', '?'); nav.insertBefore(this.hbtn, nav.firstChild);
+    this.hbtn.addEventListener('click', () => this.openHelp());
+    for (const [o, cls] of [[this.help, 'gh'], [this.tree, 'gt']]) { o.querySelector('.x').addEventListener('click', () => o.classList.remove('open')); o.addEventListener('click', (e) => { if (e.target === o) o.classList.remove('open'); }); }
     this.jbtn.addEventListener('click', () => this.openJournal());
     this.jour.querySelector('.x').addEventListener('click', () => this.jour.classList.remove('open'));
     this.jour.addEventListener('click', (e) => { if (e.target === this.jour) this.jour.classList.remove('open'); });
@@ -169,29 +180,80 @@ export class Game {
       this.choiceEl.classList.add('open');
     });
   }
+  // progress across every playthrough: endings, quests, letters, discoveries (cards opened), story items
+  progress() {
+    const cards = Object.keys(T.cards).filter((k) => k !== 'sources' && k !== 'ending');
+    return [
+      { k: { zh: '结局', en: 'Endings' }, n: this.s.endings.length, of: Object.keys(T.endings).length },
+      { k: { zh: '支线', en: 'Quests' }, n: this.s.everQuests.length, of: Object.keys(QUESTS).length },
+      { k: { zh: '幽灵来信', en: 'Letters' }, n: this.s.letters.filter((l) => T.letters[l]).length, of: Object.keys(T.letters).length },
+      { k: { zh: '见闻', en: 'Discoveries' }, n: this.s.seen.filter((c) => cards.includes(c)).length, of: cards.length },
+      { k: { zh: '剧情物件', en: 'Story items' }, n: this.s.everItems.filter((i) => STORY_ITEMS.includes(i)).length, of: STORY_ITEMS.length },
+      { k: { zh: '分支', en: 'Branches' }, n: CHOICES.reduce((a, c) => a + (this.s.ever[c.key] || []).length, 0), of: CHOICES.reduce((a, c) => a + Object.keys(c.o).length, 0) },
+    ];
+  }
   ending(id) {
-    if (!this.s.endings.includes(id)) { this.s.endings.push(id); this.save(); }
+    const first = !this.s.endings.includes(id);
+    if (first) { this.s.endings.push(id); this.save(); }
     document.body.classList.add('cleared');
     const E = T.endings[id], all = Object.keys(T.endings);
     const extra = [];
     if (this.s.flags.oldRaoul && id !== 'box') extra.push({ zh: '1911 年，拍卖会上那位坐轮椅的老先生，把八音盒带回了家。', en: 'In 1911 the old man in the wheelchair took the music box home.' });
     if (this.has('musicbox') && id !== 'ghost') extra.push({ zh: '你买下的那只八音盒，至今还会在半夜自己响起来。', en: 'The music box you bought still plays by itself at midnight.' });
+    const next = all.find((k) => !this.s.endings.includes(k));
     const box = this.endEl.querySelector('.ge');
-    // the box-office stub comes from the page's own playbill (the 小红书 build ships it without a link)
-    const pbTr = document.querySelector('#playbill .tr'); const office = pbTr ? pbTr.outerHTML : '';
-    box.innerHTML = `<div class="k">${this.t(T.ui.endingK)} · ${E.num}</div><h3>${this.t(E.title)}</h3><div class="d">${this.t(E.text)}</div>${extra.map((x) => `<div class="d2">${this.t(x)}</div>`).join('')}
-      <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}">${T.endings[k].num}</span>`).join('')}<em>${this.t(T.ui.endingsFound)} ${this.s.endings.length} / ${all.length}</em></div>
-      <div class="ticket">
-        <div class="tl"><i>ADMIT ONE</i><b>LOGE Nº 5</b><span>${this.t(T.ui.ticketSub)}</span></div>
-        ${office}
-      </div>
-      <div class="pbb"><button class="again">${this.t(T.ui.again)}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button><button class="cred">${this.t(T.ui.credits)}</button></div>`;
-    box.querySelector('.again').addEventListener('click', () => { this.endEl.classList.remove('open'); this.restart(); });
-    box.querySelector('.night').addEventListener('click', () => { this.endEl.classList.remove('open'); this.ctx.ui.toggleProg(true); });
+    box.innerHTML = `<div class="k">${this.t(T.ui.endingK)} · ${E.num}${first ? ` <b class="new">${this.t({ zh: '新解锁', en: 'New' })}</b>` : ''}</div><h3>${this.t(E.title)}</h3><div class="d">${this.t(E.text)}</div>${extra.map((x) => `<div class="d2">${this.t(x)}</div>`).join('')}
+      <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}${k === id ? ' cur' : ''}"><i>${T.endings[k].num}</i></span>`).join('')}</div>
+      <div class="endc">${this.t(T.ui.endingsFound)} ${this.s.endings.length} / ${all.length}</div>
+      <div class="stats">${this.progress().map((p) => `<div><b>${p.n}<small>/${p.of}</small></b><span>${this.t(p.k)}</span><i style="width:${Math.round(100 * p.n / Math.max(1, p.of))}%"></i></div>`).join('')}</div>
+      ${next ? `<div class="tease">${this.t({ zh: '还有一个结局在等你：', en: 'An ending still waits for you: ' })}<em>${this.t(T.endings[next].hint)}</em></div>` : `<div class="tease">${this.t({ zh: '七个结局你都找到了。五号包厢永远为你留着。', en: 'You have found all seven endings. Box Five is yours for ever.' })}</div>`}
+      <div class="pbb"><button class="again primary">${this.t({ zh: '再来一轮', en: 'Play again' })}</button><button class="treeb">${this.t({ zh: '剧情树', en: 'Story tree' })}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button><button class="cred">${this.t(T.ui.credits)}</button></div>`;
+    box.querySelector('.again').addEventListener('click', () => { this.hideEnding(); this.restart(); });
+    box.querySelector('.treeb').addEventListener('click', () => this.openTree(id));
+    box.querySelector('.night').addEventListener('click', () => { this.hideEnding(); this.ctx.ui.toggleProg(true); });
     box.querySelector('.cred').addEventListener('click', () => this.ctx.ui.openCard('sources'));
-    this.endEl.classList.add('open'); vibrate();
+    this.endEl.scrollTop = 0; this.endEl.classList.add('open'); document.body.classList.add('ending'); this.objective(null); vibrate();
   }
-  hideEnding() { this.endEl.classList.remove('open'); }
+  // the story tree: the five nights left to right, each branching choice, the ones you have taken lit up
+  openTree(cur) {
+    const cols = [{ n: 0, t: { zh: '序幕', en: 'Prologue' } }, ...[1, 2, 3, 4, 5].map((n) => ({ n, t: NIGHTS[n].k }))];
+    const ever = this.s.ever, now = this.s.flags;
+    const col = (c) => `<div class="tcol"><div class="th">${this.t(c.t)}</div>${CHOICES.filter((x) => x.n === c.n).map((x) => `<div class="tq"><div class="tqq">${this.t(x.q)}</div>${Object.entries(x.o).map(([v, l]) => {
+      const got = (ever[x.key] || []).includes(v), run = now[x.key] === v;
+      return `<div class="to${got ? ' got' : ''}${run ? ' run' : ''}">${got ? this.t(l) : '？'}</div>`; }).join('')}</div>`).join('')}</div>`;
+    const ends = Object.keys(T.endings).map((k) => { const E = T.endings[k], got = this.s.endings.includes(k); return `<div class="te${got ? ' got' : ''}${k === cur ? ' run' : ''}"><b>${E.num}</b>${got ? this.t(E.title) : `<small>${this.t(E.hint)}</small>`}</div>`; }).join('');
+    this.tree.querySelector('.gtc').innerHTML = `<div class="tk">${this.t({ zh: '剧情树', en: 'Story tree' })}</div>
+      <div class="tsub">${this.t({ zh: '亮起的是你走过的分支，描边的是这一轮的选择。“？”还没人选过。', en: 'Lit branches are ones you have taken; outlined ones are this run. “?” is still untried.' })}</div>
+      <div class="tgrid">${cols.map(col).join('')}<div class="tcol ends"><div class="th">${this.t({ zh: '结局', en: 'Endings' })}</div>${ends}</div></div>`;
+    this.tree.classList.add('open');
+  }
+  openHelp(first) {
+    const touch = TOUCH;
+    const rows = touch ? [
+      ['☝', { zh: '单指拖动', en: 'Drag one finger' }, { zh: '环顾四周', en: 'Look around' }],
+      ['•', { zh: '点地面', en: 'Tap the floor' }, { zh: '走过去', en: 'Walk there' }],
+      ['◇', { zh: '点小标记', en: 'Tap a marker' }, { zh: '查看、交谈、拾起', en: 'Examine, talk, pick up' }],
+      ['⤢', { zh: '双指捏合', en: 'Pinch' }, { zh: '拉近 / 拉远', en: 'Zoom in / out' }],
+      ['↩', { zh: '“返回”按钮', en: 'The Back button' }, { zh: '退出特写', en: 'Leave a close-up' }],
+      ['▤', { zh: '右上角', en: 'Top right' }, { zh: '地图 · 日志 · 节目单', en: 'Map · journal · programme' }],
+    ] : [
+      ['🖱', { zh: '拖动鼠标', en: 'Drag the mouse' }, { zh: '环顾四周', en: 'Look around' }],
+      ['W A S D', { zh: '或方向键', en: 'or arrow keys' }, { zh: '走动；也可以点地面走过去', en: 'Walk — or click the floor' }],
+      ['◇', { zh: '点小标记', en: 'Click a marker' }, { zh: '查看、交谈、拾起', en: 'Examine, talk, pick up' }],
+      ['⇳', { zh: '滚轮 / 触控板', en: 'Wheel / trackpad' }, { zh: '拉近 / 拉远', en: 'Zoom in / out' }],
+      ['M  J', { zh: '快捷键', en: 'Shortcuts' }, { zh: 'M 地图 · J 日志', en: 'M map · J journal' }],
+      ['Esc', { zh: '或“返回”按钮', en: 'or the Back button' }, { zh: '退出特写', en: 'Leave a close-up' }],
+      ['Space', { zh: '空格', en: 'Space' }, { zh: '下一句字幕', en: 'Next subtitle' }],
+    ];
+    this.help.querySelector('.ghc').innerHTML = `<div class="hk">${this.t({ zh: '怎么玩', en: 'How to play' })}</div>
+      <div class="hrows">${rows.map(([ic, a, b]) => `<div><i>${ic}</i><b>${this.t(a)}</b><span>${this.t(b)}</span></div>`).join('')}</div>
+      <p class="hn">${this.t({ zh: '每一夜先打开地图：金色闪烁的是今晚的主线，亮着的地点可以先去逛。你的选择会改变后面的故事。', en: 'Each night starts on the map: the pulsing gold place is tonight’s story; lit places are free to explore. Your choices change what comes later.' })}</p>
+      ${first ? `<button class="hgo">${this.t({ zh: '知道了', en: 'Got it' })}</button>` : ''}`;
+    const go = this.help.querySelector('.hgo'); if (go) go.addEventListener('click', () => this.help.classList.remove('open'));
+    this.help.classList.add('open');
+    if (first) { this.s.help = true; this.save(); }
+  }
+  hideEnding() { this.endEl.classList.remove('open'); document.body.classList.remove('ending'); }
 
   // ---------------- flow: prologue → nights → endings ----------------
   boot(Q) {
@@ -283,24 +345,32 @@ export class Game {
     this.pins = {};
     for (const [id, p] of Object.entries(LOC)) {
       const pin = document.createElementNS(NS, 'g'); pin.setAttribute('class', 'pin'); pin.dataset.id = id;
-      pin.innerHTML = `<circle class="halo" cx="${p.x}" cy="${p.y}" r="9"/><circle class="c" cx="${p.x}" cy="${p.y}" r="9" stroke-width="2.5"/><circle cx="${p.x}" cy="${p.y}" r="30" fill="transparent"/><text x="${p.x + p.ox}" y="${p.y + p.oy}" text-anchor="${p.ax}"></text>`;
+      const fy = p.y < 60 ? p.y + 30 : p.y - 46;
+      pin.innerHTML = `<circle class="halo" cx="${p.x}" cy="${p.y}" r="9"/><circle class="c" cx="${p.x}" cy="${p.y}" r="9" stroke-width="2.5"/><circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/><text x="${p.x + p.ox}" y="${p.y + p.oy}" text-anchor="${p.ax}"></text>
+        <g class="flag"><rect x="${p.x - 46}" y="${fy - 15}" width="92" height="26" rx="13"/><text class="ft" x="${p.x}" y="${fy + 3}" text-anchor="middle"></text></g>`;
       pin.addEventListener('click', (e) => { e.stopPropagation(); this.pick(id); });
       g.appendChild(pin); this.pins[id] = pin;
     }
   }
   openMap() {
     const N = NIGHTS[this.s.night]; if (!N) return;
-    this.mapOpen = true; this.sel = null; this.objective(null);
+    this.mapOpen = true; this.sel = null; this.objective(null); this.lab.classList.remove('on');
     const M = this.mapEl;
     M.querySelector('.mk').innerHTML = this.t(N.k);
     M.querySelector('.mt').innerHTML = this.t(N.t);
     M.querySelector('.ms').innerHTML = this.t(N.s);
+    const mainOpen = !this.s.mainDone;
+    M.querySelector('.mguide').innerHTML = this.t(mainOpen ? { zh: `今晚的主线在「${LOC[N.main].name.zh}」。想先四处逛逛也可以，主线一开始，今晚就不能再回头了。`, en: `Tonight’s story is in ${LOC[N.main].name.en}. Explore first if you like — once the story starts, the night moves on.` } : { zh: '今晚的主线已经结束。', en: 'Tonight’s story is over.' });
+    if (!this.sel) this.sel = mainOpen ? N.main : null;
+    M.querySelector('.mleg').innerHTML = [['main', { zh: '今晚的主线', en: 'Tonight’s story' }], ['open', { zh: '可以去逛', en: 'Free to explore' }], ['lock', { zh: '还没开放', en: 'Not open yet' }]].map(([c, l]) => `<span class="${c}"><i></i>${this.t(l)}</span>`).join('');
     M.querySelector('#mpass').setAttribute('opacity', this.s.flags.passage ? '0.8' : '0');
     for (const [id, pin] of Object.entries(this.pins)) {
       const st = this.open(id);
       const here = this.S?.mode === 'roam' && this.S?.loc === id;
       pin.setAttribute('class', `pin ${st === 'main' ? 'main' : st ? 'open' : 'lock'}${here ? ' here' : ''}`);
       pin.querySelector('text').textContent = (LOC[id].name[this.ctx.ui.lang === 'en' ? 'en' : 'zh']);
+      pin.querySelector('.ft').textContent = here ? (this.ctx.ui.lang === 'en' ? 'You are here' : '你在这里') : (this.ctx.ui.lang === 'en' ? 'Tonight' : '今晚主线');
+      pin.classList.toggle('flagged', st === 'main' || here);
     }
     this.panel();
     M.classList.add('open'); document.body.classList.add('mapping');
@@ -336,39 +406,57 @@ export class Game {
   }
 
   // ---------------- interactables ----------------
+  // Each interactable gets a small DOM marker (crisp, never blooms). Tapping the marker uses the item;
+  // taps that miss fall back to the nearest marker on screen, so small things are easy to hit on a phone.
   setScene(S) {
     this.items = S.items || []; this.S = S; this.hover = null; this.lab.classList.remove('on');
+    this.marks.innerHTML = '';
     S.loc = this.ctx.visit?.loc; S.night = this.ctx.visit?.night || this.s.night;
     for (const it of this.items) this.prepare(S, it);
     document.body.classList.toggle('roam', S.mode === 'roam');
     this.mapBtn.classList.toggle('on', this.s.night >= 1);
+    if (S.player && !this.s.help) { clearTimeout(this._ht); this._ht = setTimeout(() => { if (!this.s.help && !this.choiceOpen) this.openHelp(true); }, 2600); }
   }
   prepare(S, it) {
     if (it._ready) return; it._ready = true;
     it.reach = it.reach ?? 2.4;
     if (!it.hit) { it.hit = new THREE.Mesh(new THREE.SphereGeometry((it.hr ?? 0.4) * (TOUCH ? 1.35 : 1), 8, 6), new THREE.MeshBasicMaterial({ visible: false })); it.hit.position.copy(it.at); S.scene.add(it.hit); }
-    if (it.glint !== false) { it.g = glow(it.letter ? 0xff6a50 : it.quest ? 0x9ad0ff : 0xffd9a0, it.gs ?? 0.22, 1); it.g.position.copy(it.at); it.g.renderOrder = 20; it.g.material.depthTest = false; S.scene.add(it.g); }
+    if (it.glint !== false) {
+      const m = el('button', 'gmk' + (it.letter ? ' letter' : it.quest ? ' quest' : it.lines ? ' talk' : ''), '<i></i>');
+      m.addEventListener('pointerdown', (e) => e.stopPropagation());
+      m.addEventListener('click', (e) => { e.stopPropagation(); if (this.choiceOpen || this.mapOpen || this.S?.player?.locked) return; this.activate(it, this.S, this.ctx); });
+      m.addEventListener('pointerenter', () => { this.hoverMk = it; });
+      m.addEventListener('pointerleave', () => { if (this.hoverMk === it) this.hoverMk = null; });
+      this.marks.appendChild(m); it.mk = m;
+    }
   }
   addItem(S, it) { this.prepare(S, it); }
   active(it) { return !(it.done && it.once) && (!it.when || it.when(this.S)); }
+  screenOf(it, S) { v3.copy(it.at).project(S.camera); return { x: (v3.x * 0.5 + 0.5) * VP.w, y: (-v3.y * 0.5 + 0.5) * VP.h, front: v3.z < 1 && Math.abs(v3.x) < 1.02 && Math.abs(v3.y) < 1.02 }; }
   update(dt, S, ctx) {
     if (!S.items || S !== this.S) return;
-    const P = S.player?.pos; const t = ctx.time;
+    const P = S.player?.pos;
     let best = null;
     if (!this.choiceOpen && !this.mapOpen && !ctx.ui.cardOpen && !S.player?.locked && !TOUCH && (ctx.pointer.px || ctx.pointer.py)) {
       const hits = this.items.filter((it) => this.active(it)).map((it) => it.hit);
       const h = hits.length ? ctx.pick(S.camera, hits) : null;
       if (h) best = this.items.find((it) => it.hit === h.object || it.hit === h.object.parent || (it.hit.getObjectById && it.hit.getObjectById(h.object.id)));
     }
+    if (!best && this.hoverMk && this.active(this.hoverMk)) best = this.hoverMk;
     this.hover = best;
+    const hide = this.choiceOpen || this.mapOpen || ctx.ui.cardOpen || S.player?.locked;
     for (const it of this.items) {
-      if (!it.g) continue;
-      const on = this.active(it), near = P ? Math.hypot(it.at.x - P.x, it.at.z - P.z) : 0;
-      const target = on && !S.player?.locked ? (it === best ? 1.9 : (near < 7 ? 1 : 0.55)) * (it.seenOnce ? 0.6 : 1) * (TOUCH ? 1.15 : 1) : 0;
-      it.gk = (it.gk ?? 0) + (target - (it.gk ?? 0)) * (1 - Math.exp(-dt * 6));
-      const pulse = 0.75 + 0.25 * Math.sin(t * 3 + it.at.x * 3);
-      it.g.material.opacity = it.gk * pulse; it.g.visible = it.gk > 0.01;
-      it.g.scale.setScalar((it.gs ?? 0.22) * (0.8 + it.gk * 0.5));
+      if (!it.mk) continue;
+      const on = !hide && this.active(it);
+      let show = false;
+      if (on) {
+        const sp = this.screenOf(it, S), near = P ? Math.hypot(it.at.x - P.x, it.at.z - P.z) : 0;
+        show = sp.front && (near < (it.reach > 20 ? 80 : 34));
+        if (show) it.mk.style.transform = `translate(${sp.x.toFixed(1)}px, ${sp.y.toFixed(1)}px)`;
+      }
+      it.mk.classList.toggle('on', show);
+      it.mk.classList.toggle('hot', it === best);
+      it.mk.classList.toggle('seen', !!it.seenOnce);
     }
     if (best) {
       const far = P && Math.hypot(best.at.x - P.x, best.at.z - P.z) > best.reach;
@@ -376,14 +464,14 @@ export class Game {
       this.lab.innerHTML = `${L ? this.t(L) : ''}<small>${this.t(far ? T.ui.walkTo : (best.verb || (best.card && !best.use ? T.ui.examine : T.ui.interact)))}</small>`;
       this.lab.style.transform = `translate(${ctx.pointer.px + 18}px, ${ctx.pointer.py + 14}px)`;
       this.lab.classList.add('on'); document.body.style.cursor = 'pointer';
-    } else { this.lab.classList.remove('on'); document.body.style.cursor = ''; }
-    // touch: the back button shows while in a close-up
-    document.body.classList.toggle('closeup', !!(S.player && (S.player.cine && !S.player.locked || S.seated)));
+    } else if (!TOUCH) { this.lab.classList.remove('on'); document.body.style.cursor = ''; }
+    // the back button shows whenever you are in a close-up
+    document.body.classList.toggle('closeup', !!(S.player && ((S.player.cine && !S.player.locked) || S.seated || S.scope || S.zoomed)));
     // waypoint for the current objective
     const g = typeof S.goal === 'function' ? S.goal() : S.goal;
     const show = g && this._obj && !this.choiceOpen && !S.player?.locked && !this.mapOpen;
     this.beacon.classList.toggle('on', !!show);
-    this.obj.classList.toggle('hasgo', !!(g && S.player && S.player.speed > 0));
+    this.obj.classList.toggle('hasgo', !!(g && S.player));
     if (show) {
       v3.copy(g); if (v3.y === 0) v3.y = 1.2; v3.project(S.camera);
       const behind = v3.z > 1; let x = v3.x, y = v3.y; if (behind) { x = -x; y = -y; }
@@ -397,11 +485,19 @@ export class Game {
   }
   click(S, ctx) {
     if (!S.items || this.choiceOpen || this.mapOpen || S.player?.locked) return false;
-    // re-pick at the moment of the click (touch screens have no hover)
-    const hits = this.items.filter((i) => this.active(i)).map((i) => i.hit);
+    const act = this.items.filter((i) => this.active(i));
+    const hits = act.map((i) => i.hit);
     const h = hits.length ? ctx.pick(S.camera, hits) : null;
-    const it = h ? this.items.find((i) => i.hit === h.object || (i.hit.getObjectById && i.hit.getObjectById(h.object.id))) : null;
+    let it = h ? this.items.find((i) => i.hit === h.object || (i.hit.getObjectById && i.hit.getObjectById(h.object.id))) : null;
+    if (!it) { // nearest marker within reach of the finger
+      const R = TOUCH ? 56 : 30; let bd = R;
+      for (const i of act) { if (!i.mk || !i.mk.classList.contains('on')) continue; const sp = this.screenOf(i, S); const d = Math.hypot(sp.x - ctx.pointer.px, sp.y - ctx.pointer.py); if (d < bd) { bd = d; it = i; } }
+    }
     if (!it) return false;
+    this.activate(it, S, ctx);
+    return true;
+  }
+  activate(it, S, ctx) {
     const P = S.player?.pos;
     if (P && Math.hypot(it.at.x - P.x, it.at.z - P.z) > it.reach && it.walk !== false && S.player.speed > 0) {
       this.ret = { pos: P.clone(), yaw: S.player.lookYaw, pitch: S.player.lookPitch };
@@ -410,20 +506,20 @@ export class Game {
     }
     if (TOUCH) { // show the label briefly on tap
       const L = it.label || T.cards[it.card]?.title || (it.letter ? T.ui.letterLabel : null);
-      if (L) { this.lab.innerHTML = this.t(L); this.lab.style.transform = `translate(${ctx.pointer.px + 12}px, ${ctx.pointer.py - 40}px)`; this.lab.classList.add('on'); clearTimeout(this._lt); this._lt = setTimeout(() => this.lab.classList.remove('on'), 1400); }
+      const sp = this.screenOf(it, S);
+      if (L) { this.lab.innerHTML = this.t(L); this.lab.style.transform = `translate(${sp.x + 14}px, ${sp.y - 44}px)`; this.lab.classList.add('on'); clearTimeout(this._lt); this._lt = setTimeout(() => this.lab.classList.remove('on'), 1600); }
     }
     this.use(it, S, ctx);
-    return true;
   }
   use(it, S, ctx) {
     if (!this.active(it)) return;
-    if (it.face !== false && S.player) S.player.face(it.at, 0.6);
+    if (it.face !== false && S.player) S.player.face(it.at, 1);
     it.done = true; it.seenOnce = true;
     if (it.letter) { this.collect(it.letter); this.readLetter(it.letter); }
     if (it.use) it.use(ctx, it);
     if (it.card && !it.use) { this.seen(it.card); ctx.ui.openCard(it.card); }
     else if (it.card) this.seen(it.card);
-    ctx.audio.sfx('tick');
+    ctx.audio.sfx('tick'); vibrate();
   }
   // Esc / back button: leave a close-up / step back to where you were
   back(S, ctx) {
@@ -436,7 +532,14 @@ export class Game {
   }
   // goal: a waypoint the current objective points at (Vector3 or function)
   goal(p, label) { this.S && (this.S.goal = p); this._gl = label; }
-  goTo(S) { const g = typeof S.goal === 'function' ? S.goal() : S.goal; if (g && S.player && !S.player.locked) { this.ret = null; S.player.walkTo(g); S.player.face(g.clone ? g.clone().setY(1.4) : g, 0.3); } }
+  goTo(S) {
+    const g = typeof S.goal === 'function' ? S.goal() : S.goal; const Pl = S.player; if (!g || !Pl || Pl.locked) return;
+    this.ret = null;
+    const fy = Pl.floorY(g.x, g.z), high = g.y > fy + 2.4, reachable = Pl.speed > 0 && Pl.inside(g.x, g.z);
+    const look = new THREE.Vector3(g.x, g.y > 0.01 ? g.y : fy + 1.0, g.z);
+    if (high || !reachable) { Pl.face(look, 1); return; }   // out of reach (a chandelier, a seat beyond the rail): just turn to it
+    Pl.walkTo(g, () => Pl.face(look, 1)); Pl.face(look, 1);
+  }
   floorClick(S, ctx) {
     if (!S.player || !S.floor || S.player.locked || this.choiceOpen || this.mapOpen) return false;
     const h = ctx.pick(S.camera, S.floor); if (!h) return false;

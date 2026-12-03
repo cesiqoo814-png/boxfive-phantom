@@ -149,7 +149,9 @@ export default {
     const look = new THREE.Vector3();
     S.update = (dt, ctx) => {
       const t = S.t, P = ctx.pointer;
-      if (!roam && !S.pause) S.ride += dt;
+      if (!roam && !S.pause) S.ride += dt * (n5 ? 2.1 : 1);
+      if (n5 && S.ride > 16 && S.once('n5c')) S.sayNow(G.flag('raoulTrapped') ? 'n5c' : 'n5d', 6);
+      if (n5 && S.ride > 34 && S.once('n5e')) S.sayNow('n5e', 5);
       if (!roam && !n5 && N === 1 && S.ride > 19 && S.once('siren')) siren(ctx);
       const R = roam ? 22 + Math.sin(t * 0.05) * 1.2 : S.ride;
       const bz = 3 - R * 1.05; boat.position.set(Math.sin(t * 0.12) * 0.5, Math.sin(t * 1.1) * 0.025, Math.max(bz, -58));

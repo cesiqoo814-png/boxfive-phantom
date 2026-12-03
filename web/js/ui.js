@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { T } from './content.js';
-import { NIGHTS } from './game/world.js';
+import { NIGHTS, LOC } from './game/world.js';
 import { VP, store, TOUCH } from './platform.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -29,6 +29,7 @@ export class UI {
     $('#snd').addEventListener('click', () => { const on = ctx.audio.toggle(); $('#snd').classList.toggle('off', !on); });
     $('#progBtn').addEventListener('click', () => this.toggleProg());
     $('#prog .x').addEventListener('click', () => this.toggleProg(false));
+    this.prog.addEventListener('click', (e) => { if (e.target === this.prog) this.toggleProg(false); });
     this.card.addEventListener('click', (e) => { if (e.target === this.card || e.target.closest('.x')) this.closeCard(); });
     this.nextBtn.addEventListener('click', () => this.onNext?.());
     this.fill();
@@ -68,11 +69,17 @@ export class UI {
     this.scenes = list; this.cur = i; this.buildProg();
     this.clearHots(); this.sub.classList.remove('on'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
     this.nextBtn.classList.remove('on');
-    const S = T.scenes[def.id] || {};
-    this.where.innerHTML = def.hidden ? '' : `<i>${def.act || ''}</i> ${this.t(S.title)}`;
+    const S = T.scenes[def.id] || {}, v = this.ctx?.visit || {}, N = NIGHTS[v.night || 0], L = LOC[v.loc];
     document.body.dataset.scene = def.id;
-    if (S.title && !def.noChapter) {
-      this.chap.innerHTML = `<div class="act">${this.t(S.act)}</div><div class="ttl">${this.t(S.title)}</div>${S.where ? `<div class="whr">${this.t(S.where)}</div>` : ''}`;
+    // hierarchy: night (small) › story scene or place (big) › where (small). Free visits name the place, not an act.
+    let act, ttl, whr;
+    if (def.hidden) { act = ttl = whr = null; }
+    else if (!N) { act = S.act; ttl = S.title; whr = S.where; }                       // the 1911 prologue
+    else if (v.mode === 'roam') { act = { zh: N.k.zh + ' · 自由探索', en: N.k.en + ' · Explore' }; ttl = L ? L.name : S.title; whr = null; }
+    else { act = { zh: N.k.zh + ' · ' + N.t.zh, en: N.k.en + ' · ' + N.t.en }; ttl = S.title; whr = L ? L.name : S.where; }
+    this.where.innerHTML = def.hidden ? '' : `<i>${N ? this.t(N.k) : (def.act || '')}</i> ${this.t(v.mode === 'roam' && L ? L.name : S.title)}`;
+    if (ttl && !def.noChapter) {
+      this.chap.innerHTML = `<div class="act">${this.t(act)}</div><div class="ttl">${this.t(ttl)}</div>${whr ? `<div class="whr">${this.t(whr)}</div>` : ''}`;
       this.chap.classList.remove('on'); void this.chap.offsetWidth;
       this.chapUntil = (def.chapterAt || 0.6);
       this.chapShown = false;
