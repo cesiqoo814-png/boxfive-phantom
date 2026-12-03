@@ -25,18 +25,23 @@ async function hearCue(page, name, full) {
     return cue?.name === name && cue.nodes.some(node => node.buffer && (node.buffer.duration > 100) === full);
   }, { name, full });
   // Measure only this cue's gain output: the glass, applause, crowd and previous score cannot pass the test.
-  const meter = await page.evaluateHandle(() => {
-    const audio = window.__ctx.audio, gain = audio.cur.g, analyser = audio.ac.createAnalyser();
-    gain.connect(analyser);
-    return { gain, analyser, samples: new Float32Array(analyser.fftSize) };
-  });
+  const meter = await page.evaluateHandle(full => {
+    const audio = window.__ctx.audio, cue = audio.cur;
+    const recording = cue.nodes.find(node => node.buffer && (node.buffer.duration > 100) === full);
+    const meters = [recording, cue.g].map(node => {
+      const analyser = audio.ac.createAnalyser();
+      node.connect(analyser);
+      return { node, analyser };
+    });
+    return { meters, samples: new Float32Array(meters[0].analyser.fftSize) };
+  }, full);
   try {
-    await page.waitForFunction(({ analyser, samples }) => {
+    await page.waitForFunction(({ meters, samples }) => meters.every(({ analyser }) => {
       analyser.getFloatTimeDomainData(samples);
       return samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length > 0.005 ** 2;
-    }, meter, { polling: 50, timeout: 8000 });
+    }), meter, { polling: 50, timeout: 8000 });
   } finally {
-    await meter.evaluate(({ gain, analyser }) => gain.disconnect(analyser));
+    await meter.evaluate(({ meters }) => meters.forEach(({ node, analyser }) => node.disconnect(analyser)));
     await meter.dispose();
   }
 }
@@ -44,7 +49,6 @@ async function hearCue(page, name, full) {
 async function checkScene(name, query, enter, checkPerformance) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   page.setDefaultTimeout(60000);
-  const fullFile = '**/audio/' + name + '.m4a';
   let fullRequested = false;
   page.on('request', req => { if (new URL(req.url()).pathname.endsWith('/audio/' + name + '.m4a')) fullRequested = true; });
   const releaseFull = await holdFile(page, name + '.m4a');
@@ -55,7 +59,7 @@ async function checkScene(name, query, enter, checkPerformance) {
     if (checkPerformance) await checkPerformance(page);
     releaseOpening();
     await hearCue(page, name, false);
-    assert.ok(fullRequested, 'Expected an outstanding request for ' + fullFile);
+    assert.ok(fullRequested, 'Expected an outstanding request for ' + name + '.m4a');
     releaseFull();
     await hearCue(page, name, true);
     console.log(name + ' passed');
