@@ -396,7 +396,7 @@ export class Game {
       const fy = p.y < 60 ? p.y + 30 : p.y - 46;
       pin.innerHTML = `<circle class="halo" cx="${p.x}" cy="${p.y}" r="9"/><circle class="c" cx="${p.x}" cy="${p.y}" r="9" stroke-width="2.5"/><circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/><text x="${p.x + p.ox}" y="${p.y + p.oy}" text-anchor="${p.ax}"></text>
         <g class="flag"><rect x="${p.x - 46}" y="${fy - 15}" width="92" height="26" rx="13"/><text class="ft" x="${p.x}" y="${fy + 3}" text-anchor="middle"></text></g>
-        <g class="badge"><circle cx="${p.x + 13}" cy="${p.y - 13}" r="10"/><text x="${p.x + 13}" y="${p.y - 8.5}" text-anchor="middle"></text></g>`;
+        <g class="badge"><rect height="32" rx="16"/><circle r="5"/><text></text></g>`;
       pin.addEventListener('click', (e) => { e.stopPropagation(); this.pick(id); });
       g.appendChild(pin); this.pins[id] = pin;
     }
@@ -421,7 +421,15 @@ export class Game {
       pin.querySelector('.ft').textContent = here ? (this.ctx.ui.lang === 'en' ? 'You are here' : '你在这里') : (this.ctx.ui.lang === 'en' ? 'Tonight' : '今晚主线');
       pin.classList.toggle('flagged', st === 'main' || here);
       const hn = st === 'open' ? this.hintsFor(id).length : 0;
-      pin.querySelector('.badge text').textContent = hn; pin.classList.toggle('hinted', hn > 0);
+      pin.classList.toggle('hinted', hn > 0);
+      if (hn > 0) { // a gold pill under (or above) the place name: "2 条线索"
+        const k = document.body.classList.contains('compact') ? 1.35 : 1;   // the map is drawn smaller on phones
+        const P = LOC[id], en = this.ctx.ui.lang === 'en', txt = en ? `${hn} clue${hn > 1 ? 's' : ''}` : `${hn} 条线索`, w = (en ? 96 : 112) * k;
+        const above = P.oy < 0, lx = above ? P.x : P.x + P.ox, ly = above ? P.y + 16 : P.y + P.oy + 14, ax = above ? 'middle' : P.ax, x0 = ax === 'start' ? lx : ax === 'end' ? lx - w : lx - w / 2;
+        const g = pin.querySelector('.badge'), r = g.querySelector('rect'); r.setAttribute('x', x0); r.setAttribute('y', ly); r.setAttribute('width', w); r.setAttribute('height', 32 * k); r.setAttribute('rx', 16 * k);
+        g.querySelector('circle').setAttribute('cx', x0 + 18 * k); g.querySelector('circle').setAttribute('cy', ly + 16 * k); g.querySelector('circle').setAttribute('r', 5 * k);
+        const t = g.querySelector('text'); t.setAttribute('x', x0 + 30 * k); t.setAttribute('y', ly + 22.5 * k); t.style.fontSize = (18 * k) + 'px'; t.textContent = txt;
+      }
     }
     this.panel();
     M.classList.add('open'); document.body.classList.add('mapping');

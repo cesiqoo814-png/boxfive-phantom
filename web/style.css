@@ -732,3 +732,14 @@ body.xfade #sub, body.xfade #chapter, body.xfade .gobj, body.xfade .gmarks, body
 /* the place label bottom-left steps aside while a subtitle is up */
 body.subon #where { opacity: 0; }
 #where { transition: opacity .5s; }
+/* map clue pills (replace the small blue count dots) */
+#map .pin .badge rect { fill: rgba(20, 15, 9, .92); stroke: #e7bd62; stroke-width: 1.6; }
+#map .pin .badge circle { fill: #ffe9c0; stroke: none; }
+#map .pin .badge text { font-family: var(--zh); font-size: 18px; font-weight: 600; fill: #f3dca8; stroke: none; letter-spacing: 1px; }
+#map .pin.hinted .badge circle { -webkit-animation: clue 2.2s ease-in-out infinite; animation: clue 2.2s ease-in-out infinite; }
+@-webkit-keyframes clue { 50% { opacity: .35; } } @keyframes clue { 50% { opacity: .35; } }
+body.compact #map .mside { width: 220px; margin-left: 10px; }
+body.compact #map .mguide { margin-top: 2px; }
+body.compact #map .mwrap { padding-left: 12px; padding-right: 12px; }
+body.compact #map .pin text { font-size: 22px; }
+body.compact #map .pin .flag text.ft { font-size: 16px; }
