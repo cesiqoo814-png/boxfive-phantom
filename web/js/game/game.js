@@ -524,7 +524,7 @@ export class Game {
     if (S.mode === 'roam' && bed) A.playBed();
     // a new place or story beat closes whatever panel was open
     this.closePanels();
-    if (S.player && !this.s.help) { clearTimeout(this._ht); this._ht = setTimeout(() => { if (!this.s.help && !this.choiceOpen) this.openHelp(true); }, 2600); }
+    if (S.player && !this.s.help) { clearTimeout(this._ht); this._ht = setTimeout(() => { if (!this.s.help && !this.choiceOpen) this.openHelp(true); }, 1600 + (S.hold || 0) * 1000); }
   }
   prepare(S, it) {
     if (it._ready) return; it._ready = true;
@@ -557,7 +557,7 @@ export class Game {
     }
     if (!best && this.hoverMk && this.active(this.hoverMk)) best = this.hoverMk;
     this.hover = best;
-    const hide = this.choiceOpen || this.mapOpen || ctx.ui.cardOpen || S.player?.locked;
+    const hide = this.choiceOpen || this.mapOpen || ctx.ui.cardOpen || S.player?.locked || S.t < (S.hold || 0);
     for (const it of this.items) {
       if (!it.mk) continue;
       const on = !hide && this.active(it);

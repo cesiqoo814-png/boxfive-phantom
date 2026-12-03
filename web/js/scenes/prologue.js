@@ -181,7 +181,7 @@ export default {
       }
       P.update(dt, ctx.keys);
       S.tickKit(dt, ctx); tickZones(S, ctx);
-      S.hint = t > 2 && t < 14 && S.phase === 'explore' ? 'move' : null;
+      S.hint = S.kt() > 1 && S.kt() < 12 && S.phase === 'explore' ? 'move' : null;
       S.dof = { focus: 4, aper: 0.12 };
       A.setHouse(house); A.giltMat.envMapIntensity = 0.25 + house * 1.0;
       houseLights.forEach((l) => (l.intensity = house * 16)); stageWash.intensity = house * 40;

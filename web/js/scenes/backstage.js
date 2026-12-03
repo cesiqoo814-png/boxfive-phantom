@@ -116,7 +116,7 @@ export default {
       footL.intensity = footOn ? 110 : 0;
       gl.userData.flick(t);
       P.update(dt, ctx.keys); S.tickKit(dt, ctx);
-      S.hint = t > 2 && t < 12 ? 'move' : null;
+      S.hint = S.kt() > 1 && S.kt() < 10 ? 'move' : null;
       S.dof = { focus: 5, aper: 0.12 };
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 1.1, sat: 0.9, vig: 0.68, grain: 0.05, old: 0, tint: [1, 0.94, 0.86], flash: [0, 0, 0], ca: 1, bloom: 0.75, bloomR: 0.55, bloomT: 0.88 });

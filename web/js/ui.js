@@ -93,7 +93,7 @@ export class UI {
   update(dt, s, ctx) {
     const def = s.def, S = T.scenes[def.id] || {};
     // chapter card
-    if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil) { this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2); }
+    if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil + (s.hold || 0)) { this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2); }
     if (this.chapShown && s.t > this.chapHide) this.chap.classList.remove('on');
     // subtitles: s.sub (key set by scene) or timed lines
     let key = s.sub ?? null;
@@ -103,6 +103,7 @@ export class UI {
       const line = key != null ? (typeof key === 'object' ? key : S.sub?.[key]) : null;
       if (line) { this.sub.innerHTML = this.t(line); this.sub.classList.add('on'); }
       else this.sub.classList.remove('on');
+      document.body.classList.toggle('subon', !!line);
     }
     // hint
     const hk = s.hint ?? null;

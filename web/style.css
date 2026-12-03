@@ -727,3 +727,8 @@ body[data-lang="both"] .gdet .stub .sd .en { display: block; margin-top: 8px; fo
   html:not(.vp) { --vw: 1vh; --vh: 1vw; --appw: 100vh; --apph: 100vw; }
   html:not(.vp) #app { width: 100vh; height: 100vw; left: 100vw; -webkit-transform-origin: 0 0; transform-origin: 0 0; -webkit-transform: rotate(90deg); transform: rotate(90deg); }
 }
+/* during a burn transition the HUD of the incoming scene stays hidden */
+body.xfade #sub, body.xfade #chapter, body.xfade .gobj, body.xfade .gmarks, body.xfade #hint, body.xfade #where, body.xfade .gbeacon { opacity: 0 !important; transition: opacity .3s; }
+/* the place label bottom-left steps aside while a subtitle is up */
+body.subon #where { opacity: 0; }
+#where { transition: opacity .5s; }

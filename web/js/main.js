@@ -186,6 +186,8 @@ function go(id, opts = {}) {
   if (prev) { dispose(prev); prev = null; mix = 0; }
   ctx.visit = opts.visit || { mode: 'event' };
   const nxt = def.build(ctx); nxt.def = def; nxt.t = 0; nxt.mode = ctx.visit.mode;
+  // during the burn transition the new scene's words wait: subtitles, timed beats, chapter card, markers
+  nxt.hold = curS && !opts.cut ? (opts.mixDur || def.mixDur || 2.4) * 0.92 : 0;
   nxt.t = +(opts.t || 0);
   if (curS && !opts.cut) { prev = curS; mix = 0.0001; mixDur = opts.mixDur || def.mixDur || 2.4; }
   else if (curS) dispose(curS);
@@ -358,6 +360,7 @@ function frame(now) {
   }
   unwiden(curS); unwiden(prev);
   if (prev && mix >= 1) { dispose(prev); prev = null; mix = 0; }
+  document.body.classList.toggle('xfade', !!prev);
   renderer.setRenderTarget(null);
   renderer.render(fsScene, fsCam);
   fpsAcc += dt; fpsN++;
