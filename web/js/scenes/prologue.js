@@ -146,12 +146,14 @@ export default {
     function restore(ctx) {
       if (S.phase !== 'explore') return;
       S.phase = 'restore'; S.restoreT = S.t; P.locked = true;
-      ctx.audio.music('toccata', { gain: 1, verb: 0.3, restart: true, xfade: 0.5 }); ctx.audio.sfx('glass', { n: 30, spread: 2 });
+      ctx.audio.music('toccata', { gain: 1, verb: 0.3, restart: true, xfade: 0.5, fadeIn: 0.08 }); ctx.audio.sfx('glass', { n: 30, spread: 2 });
+      ctx.audio.preloadOpening('jewel');
       ctx.audio.sfx('whoosh', { dur: 4, v: 0.45, delay: 1.2 }); ctx.audio.amb('crowd', { gain: 0.5 });
       ctx.game.objective(null);
     }
     S.enter = (ctx) => {
       ctx.audio.amb('room'); ctx.audio.stopMusic(2);
+      ctx.audio.preloadOpening('toccata');
       S.say('l1', 6.5); S.say('l2', 6.5);
       S.later(1.5, (ctx) => {
         if (!S.asked) { ctx.game.objective(T_OBJ.musicbox); S.goal = boxItem.at; }

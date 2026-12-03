@@ -1,6 +1,6 @@
 {
-  "toccata": { "file": "toccata.m4a", "loop": false, "gain": 0.95 },
-  "jewel": { "file": "jewel.m4a", "loop": false, "gain": 0.9 },
+  "toccata": { "file": "toccata.m4a", "opening": "toccata-opening.m4a", "loop": false, "gain": 0.95 },
+  "jewel": { "file": "jewel.m4a", "opening": "jewel-opening.m4a", "loop": false, "gain": 0.9 },
   "angel": { "file": "berceuse.m4a", "loop": true, "gain": 0.75 },
   "barcarolle": { "file": "barcarolle.m4a", "loop": true, "gain": 0.85 },
   "roof": { "file": "chopin.m4a", "loop": true, "gain": 0.8 },

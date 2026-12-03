@@ -57,7 +57,7 @@ export default {
     const r = rose(); r.position.copy(box.pos).addScaledVector(box.nrm, 0.13).addScaledVector(tan, -0.32); r.position.y += 1.09;
     r.rotation.set(0, Math.atan2(box.nrm.x, box.nrm.z) + 1.2, Math.PI / 2 - 0.1); r.scale.setScalar(1.25); scene.add(r);
     // Christine
-    const chr = roam ? new THREE.Group() : actor('christine_star_sing', { dis: 1, rim: 0x100c08, intensity: 0.5 }); chr.userData.dis ||= () => {}; chr.position.copy(stagePos); scene.add(chr);
+    const chr = roam ? new THREE.Group() : actor('christine_star_sing', { dis: 1, rim: 0x100c08, intensity: 0.5 }); chr.position.copy(stagePos); scene.add(chr);
     chr.lookAt(seat.x, STAGE_Y, seat.z); chr.rotation.y += -0.25;
     const spotA = new THREE.Vector3(0, 13.5, 22), spotT = stagePos.clone().add(new THREE.Vector3(0, 0.9, 0));
     const fs = new THREE.SpotLight(0xfff2e0, 38, 50, 0.07, 0.5, 1.2); fs.position.copy(spotA); fs.target.position.copy(stagePos); scene.add(fs, fs.target);
@@ -123,23 +123,21 @@ export default {
         S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 想去别处就打开地图', en: 'Look around — open the map to go elsewhere' }));
         return;
       }
-      performanceCue = ctx.audio.music('jewel', { gain: 0.9, verb: 0.25, loop: false }); ctx.audio.amb('crowd', { gain: 0.25 });
+      ctx.audio.music('jewel', { gain: 0.9, verb: 0.25, loop: false }); ctx.audio.amb('crowd', { gain: 0.25 });
       S.say('l1', 6.5); S.say('l2', 6.5); S.say('l3', 6.5);
       S.later(4, (ctx) => ctx.game.objective({ zh: '欣赏演出 · 看看包厢里留下了什么', en: 'Enjoy the show — and see what was left in the box' }));
       S.later(18, (ctx) => { if (!S.decided) { ctx.game.objective({ zh: '身边那把空椅子上有一封信，点击它', en: 'There is a letter on the empty chair beside you — click it' }); S.goal = chair.localToWorld(new THREE.Vector3(0, 0.56, 0)); } });
     };
     S.update = (dt, ctx) => {
       const t = S.t;
-      // Follow the recording once it starts. The rest of the scene stays interactive on a slow connection.
       if (performanceCue && !document.body.dataset.intro) {
-        let elapsed = roam ? t - S.watch : S.kt();
+        let elapsed = t - S.watch;
         if (ctx.audio.on && ctx.audio.ac?.state === 'running') {
           if (performanceCue.startedAt != null) elapsed = ctx.audio.now - performanceCue.startedAt;
           else if (ctx.audio.pendingMusic === performanceCue) elapsed = 0;
         }
         performanceTime = Math.max(performanceTime, elapsed);
       }
-      chr.userData.dis(1 - smooth(1.5, 6, performanceTime));
       if (roam) {
         const w = S.watch ? smooth(0, 3, performanceTime) * (1 - smooth(40, 44, performanceTime)) : 0;
         fs.intensity = 38 * w; fb.visible = w > 0.02;
@@ -149,10 +147,14 @@ export default {
           if (ctx.cur() === S && (ctx.audio.cur === performanceCue || ctx.audio.pendingMusic === performanceCue)) ctx.audio.playBed();
           performanceCue = null;
         }
+      } else {
+        // Christine takes the stage under the title. Skipping the title reveals her even if the recording is still loading.
+        const opening = document.body.dataset.intro ? t : Math.max(t, 6);
+        chr.userData.dis(1 - smooth(1.5, 6, opening));
+        fs.intensity = 38 * smooth(0.5, 3, opening);
       }
       P.update(dt, ctx.keys); S.tickKit(dt, ctx);
       S.dof = { focus: S.zoomed ? camera.position.distanceTo(head) : 3, aper: S.zoomed ? 0.25 : 0.18 };
-      if (!roam) fs.intensity = 38 * smooth(0.5, 3, performanceTime);
       ch.setLit(1, t);
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 1.05, sat: 1, vig: S.zoomed ? 0.95 : 0.62, grain: 0.04, old: 0, tint: [1, 0.95, 0.88], flash: [0, 0, 0], ca: 1, bloom: 0.7, bloomR: 0.6, bloomT: 0.88 });

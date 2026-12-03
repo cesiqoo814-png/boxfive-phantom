@@ -40,6 +40,7 @@ export class Audio {
     const loaded = tracks => {
       this.tracks = tracks;
       this.tracksLoaded = true;
+      if (this.nextOpening) this.preloadOpening(this.nextOpening.name);
       this.prepareMusic(this.pendingMusic);
     };
     if (window.PHO_AUDIO_MANIFEST) { loaded(window.PHO_AUDIO_MANIFEST); return; }
@@ -122,11 +123,67 @@ export class Audio {
     this.prepareMusic(cue);
     return cue;
   }
+  // Keep the next scene's short opening available even if a large ambience evicts it from the cache.
+  preloadOpening(name) {
+    if (window.PHO_AUDIO) return;
+    if (!this.tracksLoaded) { this.nextOpening = { name }; return; }
+    const file = this.tracks[name]?.opening;
+    if (!file) return;
+    if (this.nextOpening?.file !== file) {
+      const url = 'audio/' + file;
+      const buffer = this.buf(url).then(first => first || this.buf(url));
+      this.nextOpening = { name, file, buffer };
+    }
+    return this.nextOpening.buffer;
+  }
+  async prepareOpening(cue, url) {
+    // Both files start on the same AAC packet. Whichever arrives first can start the performance.
+    const opening = this.preloadOpening(cue.name);
+    this.nextOpening = null;
+    let openingFailed = false, failures = 0;
+    const trySynth = () => {
+      if (!openingFailed || failures < 2 || cue.name !== 'toccata' || cue.prepared || this.pendingMusic !== cue) return;
+      cue.prepared = true;
+      this.startPreparedMusic(cue);
+    };
+    opening.then(buffer => {
+      if (!buffer) { openingFailed = true; trySynth(); return; }
+      if (cue.prepared || this.pendingMusic !== cue) return;
+      cue.opening = true; cue.buffer = buffer; cue.prepared = true;
+      this.startPreparedMusic(cue);
+    });
+    let retryMs = 1000;
+    while (this.pendingMusic === cue || this.cur === cue) {
+      const buffer = await this.buf(url);
+      if (this.pendingMusic !== cue && this.cur !== cue) return;
+      if (buffer) {
+        cue.opening = false;
+        if (this.cur === cue) {
+          // Do not replay the opening. If a connection outlasted it, resume at its last sample.
+          const when = Math.max(this.now + 0.1, cue.synthEndsAt || 0);
+          const playedDuration = cue.buffer?.duration ?? (cue.synthEndsAt - cue.startedAt);
+          const offset = Math.min(playedDuration, Math.max(0, when - cue.startedAt));
+          if (cue.buffer) cue.nodes[0].stop(when);
+          this.playRecording(cue, buffer, when, offset);
+        } else {
+          cue.buffer = buffer; cue.prepared = true;
+          this.startPreparedMusic(cue);
+        }
+        return;
+      }
+      // The opening can still play. Recover the original recording after connectivity returns.
+      failures++; trySynth();
+      await new Promise(ok => setTimeout(ok, retryMs));
+      retryMs = Math.min(15000, retryMs * 2);
+    }
+  }
   async prepareMusic(cue) {
     if (!cue || !this.tracksLoaded) return;
     const t = this.tracks[cue.name];
     if (t) {
       const url = 'audio/' + (t.file || t);
+      if (t.opening && !window.PHO_AUDIO && !(cue.options.loop ?? t.loop ?? true) &&
+          !(cue.options.offset ?? t.offset) && !this.buffers.has(url)) return this.prepareOpening(cue, url);
       cue.buffer = await this.buf(url);
       if (this.pendingMusic !== cue) return;
       if (!cue.buffer) cue.buffer = await this.buf(url);
@@ -149,15 +206,20 @@ export class Audio {
     g.gain.setTargetAtTime(o.gain ?? t?.gain ?? 0.8, this.now, (o.fadeIn ?? 1.5) / 3);
     cue.startedAt = this.now + (buffer ? 0.05 : 0.1);
     if (!buffer) { SYNTH[name](this, g, cue.startedAt, cue); return; }
+    this.playRecording(cue, buffer, cue.startedAt, o.offset ?? t.offset ?? 0);
+  }
+  playRecording(cue, buffer, when, offset) {
+    const { name, options: o } = cue, t = this.tracks[name];
+    cue.buffer = buffer;
     const source = this.ac.createBufferSource(); source.buffer = buffer; source.loop = o.loop ?? t.loop ?? true;
     if (t.loopStart != null) { source.loopStart = t.loopStart; source.loopEnd = t.loopEnd || buffer.duration; }
-    source.connect(g); cue.nodes.push(source);
-    if (!source.loop) source.onended = () => {
+    source.connect(cue.g); cue.nodes.push(source);
+    if (!source.loop && !cue.opening) source.onended = () => {
       if (this.cur !== cue) return;
       this.stopMusic(0.2);
       if (this.bed && this.bed[0] !== name) this.playBed();
     };
-    source.start(cue.startedAt, o.offset ?? t.offset ?? 0);
+    source.start(when, offset);
   }
   // bed: the quiet loop a scene falls back to (and plays on free visits)
   setBed(name, gain = 0.4) { this.bed = name ? [name, gain] : null; }
@@ -409,6 +471,7 @@ function toccata(a, out, t0, cur) {
   [49, 52, 55, 58, 61, 64, 67, 70].forEach((m, i) => O(m, T + 0.5 + i * 0.11, 3.0 - i * 0.11, 0.2));
   [50, 53, 57, 62, 65, 69].forEach((m) => O(m, T + 3.4, 2.4, 0.22));
   a.boom(t0 + T + 3.4, 0.5, out);
+  cur.synthEndsAt = t0 + T + 7.4;
 }
 const SYNTH = {
   musicbox(a, out, t0, cur) { musicBox(a, out, t0, cur); },

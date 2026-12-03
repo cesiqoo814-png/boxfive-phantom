@@ -27,6 +27,7 @@ jobs = [
   ('sfx_rattle', 'sfx/sfx_chandelier-glass-rattle_fs345745_PhilllChabbb_CC0.ogg', 0, 10, '', -20),
 ]
 only = set(sys.argv[1:])
+opening_seconds = {'toccata': 19, 'jewel': 32}
 for name, f, ss, dur, flt, lufs in jobs:
   if only and name not in only: continue
   src = os.path.join(SRC, f)
@@ -36,3 +37,8 @@ for name, f, ss, dur, flt, lufs in jobs:
   cmd = [FF, '-y', '-loglevel', 'error', '-ss', str(ss), '-t', str(dur), '-i', src, '-af', chain, '-ar', '44100', '-c:a', 'aac', '-b:a', '160k', out]
   r = subprocess.run(cmd, capture_output=True, text=True)
   print(name, 'ok' if r.returncode == 0 else r.stderr[:300], os.path.getsize(out) // 1024 if os.path.exists(out) else '-', 'KB')
+  if r.returncode == 0 and name in opening_seconds:
+    # Copy the original AAC packets so the player can join the full recording at the same sample.
+    opening = os.path.join(OUT, name + '-opening.m4a')
+    subprocess.run([FF, '-y', '-loglevel', 'error', '-i', out, '-t', str(opening_seconds[name]),
+                    '-c:a', 'copy', '-movflags', '+faststart', opening], check=True)
