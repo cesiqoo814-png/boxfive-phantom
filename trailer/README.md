@@ -1,6 +1,6 @@
 # BOX FIVE trailer (16:9, 1:56) — work in progress
 
-A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Final cut v7 is in `v7/trailer_v7.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v7_1080p.mp4`).
+A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Final cut v7 is in `v7/trailer_v7.mp4` (720p preview with sound). The 1080p film is `BOX_FIVE_trailer_1080p.mp4` (89 MB, 1920×1080, about 6 Mbit/s: re-encoded to fit GitHub's 100 MB file limit, visually the same). The original 151 MB master stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v7_1080p.mp4`).
 
 ## What is here
 
