@@ -62,3 +62,15 @@ Proposal page: https://kzyahfaxhxppsryq-pg.agentspace.page/ (src review/playabil
 - Mobile: js/platform.js. Portrait phone → #app rotated 90° (body.rot), pointer + drag deltas mapped (VP.map/mapDelta), CSS uses --vw/--vh (app units) and body.narrow/compact instead of media queries. Touch: tap-to-walk, pinch zoom, back button, on-screen organ keys. Low tier on phones: DPR ≤1.25 + pixel budget, no MSAA/DOF, figures ×0.45 particles, adaptive drop of bloom.
 - 小红书 小工具: `node tools/xhs/build.mjs` → dist-xhs/boxfive-xhs.zip (5.15 MiB, audit PASS), `node tools/xhs/smoke.mjs`. Audio = mono AAC base64 chunks (audio.js hook PHO_AUDIO), GLB = decoded meshopt base64 (actor.js hook PHO_GLB), fonts re-subset every build, classic IIFE ES2017 bundle. Container storage = xhs Storage API (9.46+), memory-only when the version is unknown. Not yet verified in the 创服平台 simulator / Android / iOS — Chloe's step.
 - Debug: ?scene=<id>&mode=roam&night=N, ?scene=prologue&map&night=N (map), ?rot (force rotation), ?touch, ?mobile, ?hq. Flow test: .review/flow.mjs (drives the five nights via __ctx.next()).
+
+## v5.1 (2026-12-02): Chloe's phone test
+- Interactables: the 3D glints are gone. Each item now gets a small DOM marker (.gmk, game.prepare). Tapping the marker uses the item. A tap that misses picks the nearest visible marker within 56 px on touch screens, 30 px on desktop. Markers show for items up to 34 m away (80 m for reach>20 items).
+- Close-ups: tapping exits the opera glasses and the telescope (S.zoomed / S.scope), and a "返回" button shows in any close-up on every device. Drag-to-look is FOV-proportional, and on touch a tap no longer skips subtitles.
+- game.goTo walks only to walkable goals. For out-of-reach or high goals (the chair beyond the rail, the chandelier) it just turns the camera; it always ends facing the target.
+- Labels: ui.sceneChange uses the night + place (story scenes: "第一夜 · 首演之夜 / 想念我 / 五号包厢"; free visits: "第一夜 · 自由探索 / <place>"). The old act labels are gone.
+- Map: opens with tonight's story selected. A guide line, a "今晚主线" / "你在这里" flag on the pins, and a legend were added.
+- The N5 lake ride is ×2.1 faster, with beats n5c/n5d (Raoul trapped or not) and n5e.
+- Look: bloom ×0.62 (threshold +0.06), CA ×0.55, DOF ×0.5. glow() is 0.78× the size and 0.8× the intensity, dust is ×0.7 (×0.45 on the low tier), and Christine in Box Five is at intensity 0.5.
+- Help card ("?" in the top bar, auto-opens once per save; touch and desktop versions).
+- Ending screen: stats across all playthroughs (endings, quests, letters, discoveries = cards opened, story items, branches), a "再来一轮" CTA, a story tree (CHOICES in world.js; s.ever records every choice ever taken), and a hint for the next missing ending.
+- All agent.space references were removed (programme footer, playbill ticket, ending ticket).
