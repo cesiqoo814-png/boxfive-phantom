@@ -197,7 +197,8 @@ export class UI {
     this.cardKey = key; this.cardOpen = true;
     const body = this.lang === 'en' ? `<p class="en">${c.body.en}</p>` : this.lang === 'zh' ? `<p class="zh">${c.body.zh}</p>` : `<p class="zh">${c.body.zh}</p><p class="en">${c.body.en}</p>`;
     const facts = (c.facts || []).map((f) => `<li><b>${typeof f.v === "object" ? (this.lang === "en" ? f.v.en : f.v.zh) : f.v}</b>${this.t(f.k)}</li>`).join("");
-    $('.inner', this.card).innerHTML = `
+    const inner = $('.inner', this.card);
+    inner.innerHTML = `
       <button class="x" aria-label="close">×</button>
       ${c.img ? `<figure><img src="${c.img}" alt=""><figcaption>${c.credit || ''}</figcaption></figure>` : ''}
       <div class="kick">${this.t(c.kicker)}</div>
@@ -205,14 +206,17 @@ export class UI {
       ${facts ? `<ul class="facts">${facts}</ul>` : ''}
       <div class="body">${body}</div>
       ${c.src ? `<div class="src">${c.src}</div>` : ''}`;
+    inner.scrollTop = 0;
     this.card.classList.add('open');
     this.ctx.audio.duck?.(true);
   }
   openLetter(L) {
     this.cardKey = null; this.cardOpen = true;
     const body = this.lang === 'en' ? `<p class="en">${L.body.en}</p>` : this.lang === 'zh' ? `<p class="zh">${L.body.zh}</p>` : `<p class="zh">${L.body.zh}</p><p class="en">${L.body.en}</p>`;
-    $('.inner', this.card).innerHTML = `<button class="x" aria-label="close">×</button>
+    const inner = $('.inner', this.card);
+    inner.innerHTML = `<button class="x" aria-label="close">×</button>
       <div class="letter"><div class="seal"></div><div class="kick">${this.t(T.ui.letterK)}</div><h2>${this.t(L.title)}</h2><div class="body">${body}</div><div class="sig">${L.sig || 'O.G.'}</div></div>`;
+    inner.scrollTop = 0;
     this.card.classList.add('open'); this.ctx.audio.duck?.(true);
   }
   closeCard() { this.cardOpen = false; this.card.classList.remove('open'); this.ctx.audio.duck?.(false); }

@@ -68,19 +68,38 @@ export default {
         { id: 'truth', hidden: !G.has('manuscript'), label: { zh: '把波斯人的手稿交给他', en: 'Give him the Persian’s manuscript' }, note: { zh: '他自己的一生', en: 'His own life' } },
         { id: 'ghost', hidden: !G.has('musicbox'), label: { zh: '打开那只八音盒', en: 'Open the music box' }, note: okGhost ? { zh: '1911 年你买下的那一只', en: 'The one you bought in 1911' } : { zh: '还差一点什么', en: 'Something is still missing' }, locked: !okGhost }] });
       S.end = r; S.endT = S.t; ctx.game.flag('ending', r);
-      if (r === 'mask') { ctx.audio.pad([62, 66, 69, 74], ctx.audio.now, 6, 0.08, ctx.audio.sfxBus, { att: 1.5, rel: 4, lp: 2400 }); S.sayNow('kiss', 5); S.say('free', 6); S.later(11, vanish); }
-      if (r === 'ring') { S.sayNow('ring', 6); S.say('ring2', 6); ctx.audio.sfx('glass', { n: 4, spread: 0.2, v: 0.05 }); S.later(12, (ctx) => { ctx.audio.stopMusic(3); S.sayNow('dead', 7); S.later(8, (ctx) => fin(ctx)); }); }
-      if (r === 'box') { S.sayNow('stay1', 6); S.say('stay2', 6); S.later(12, (ctx) => fin(ctx)); }
-      if (r === 'truth') { S.sayNow('ms', 6); ctx.audio.stopMusic(3); S.later(10, (ctx) => fin(ctx)); }
-      if (r === 'ghost') { S.sayNow('box7', 6); ctx.audio.music('musicbox', { gain: 0.95, verb: 0.6, restart: true }); S.later(12, (ctx) => fin(ctx)); }
+      if (r === 'mask') {
+        ctx.audio.pad([62, 66, 69, 74], ctx.audio.now, 6, 0.08, ctx.audio.sfxBus, { att: 1.5, rel: 4, lp: 2400 });
+        S.sayNow('kiss', 5); S.say('free', 6);
+        S.afterLines(vanish, 0);
+      } else if (r === 'ring') {
+        S.sayNow('ring', 6); S.say('ring2', 6);
+        ctx.audio.sfx('glass', { n: 4, spread: 0.2, v: 0.05 });
+        S.afterLines(() => {
+          ctx.audio.stopMusic(3); S.sayNow('dead', 7);
+          S.afterLines(finish, 0);
+        }, 0);
+      } else {
+        if (r === 'box') { S.sayNow('stay1', 6); S.say('stay2', 6); }
+        if (r === 'truth') { S.sayNow('ms', 9); ctx.audio.stopMusic(3); }
+        if (r === 'ghost') { S.sayNow('box7', 9); ctx.audio.music('musicbox', { gain: 0.95, verb: 0.6, restart: true }); }
+        S.afterLines(finish, 0);
+      }
     }
     function vanish(ctx) {
       S.gone = S.t; ctx.audio.sfx('cloth'); ctx.audio.sfx('blowout', { delay: 0.4 });
       mask.visible = true; mask.position.set(-0.62, 1.72, -2.1); ph.userData.unmask();
       ctx.audio.stopMusic(2); S.later(2.5, () => ctx.audio.music('musicboxSlow', { gain: 0.8, verb: 0.5 }));
-      S.later(3, (ctx) => S.sayNow('gone', 6)); S.later(9, (ctx) => S.sayNow('end1', 8)); S.later(17, (ctx) => fin(ctx));
+      S.later(3, () => {
+        S.sayNow('gone', 6); S.say('end1', 8);
+        S.afterLines(finish, 0);
+      });
     }
-    function fin(ctx) { S.ended = true; P.shot({ look: seatTop.clone().add(new THREE.Vector3(0, 0.2, 0)), fov: 30, speed: 0.8 }); S.later(2.5, () => ctx.game.ending(S.end)); }
+    function finish(ctx) {
+      S.ended = true;
+      P.shot({ look: seatTop.clone().add(new THREE.Vector3(0, 0.2, 0)), fov: 30, speed: 0.8 });
+      ctx.game.ending(S.end);
+    }
     const qEnd = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.3, 0.4, 0.2)), q0 = new THREE.Quaternion();
     S.update = (dt, ctx) => {
       const t = S.t, e = S.endT ? t - S.endT : -1;

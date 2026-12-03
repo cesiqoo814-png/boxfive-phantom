@@ -83,10 +83,10 @@ export default {
       G.flag('cell', r);
       if (r === 'grass') {
         if (G.flag('foundPowder')) { S.sayNow('grassOk', 6); G.rel('E', -1); S.later(7, () => { P.locked = false; ctx.next(); }); }
-        else { endKind = 'ruin'; endT = S.t; ctx.audio.sfx('crash'); ctx.audio.boom?.(ctx.audio.now, 1.4); ctx.audio.stopMusic(0.2); S.later(5, () => G.ending('ruin')); }
+        else { endKind = 'ruin'; endT = S.t; ctx.audio.sfx('crash'); ctx.audio.boom?.(ctx.audio.now, 1.4); ctx.audio.stopMusic(0.2); S.sayNow(null, 0); }
       } else {
-        S.sayNow('scorp', 5); water.visible = true; endT = S.t; endKind = 'flood'; ctx.audio.sfx('whoosh', { dur: 5, v: 0.5 });
-        if (G.C >= 1) S.later(7, () => G.ending('bride'));
+        S.sayNow('scorp', 6); water.visible = true; endT = S.t; endKind = 'flood'; ctx.audio.sfx('whoosh', { dur: 5, v: 0.5 });
+        if (G.C >= 1) S.afterLines(() => G.ending('bride'), 0);
         else S.later(6, () => { S.sayNow('saved', 6); G.rel('R', 1); S.afterLines(() => { P.locked = false; ctx.next(); }); });
       }
     }
@@ -103,6 +103,8 @@ export default {
       lattice.forEach(({ c, depth }) => { c.visible = true; });
       if (endKind === 'flood') water.position.y = lerp(-0.1, 1.2, ease(smooth(0, 6, e)));
       const boom = endKind === 'ruin' ? Math.exp(-Math.max(0, e - 0.4) * 1.2) * smooth(0, 0.4, e) : 0;
+      // Show the ticket as the explosion dies away.
+      if (endKind === 'ruin' && e > 0.4 && boom < 0.05 && S.once('ruin-ending')) G.ending('ruin');
       P.update(dt, ctx.keys); S.tickKit(dt, ctx);
       S.dof = { focus: 3, aper: 0.16 };
       tick(scene, t, dt);

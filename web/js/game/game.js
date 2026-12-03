@@ -94,6 +94,7 @@ export class Game {
     this.nightEl = document.getElementById('night');
     this.nightEl.addEventListener('click', () => this._nightGo?.());
     this.buildPins();
+    document.fonts?.addEventListener?.('loadingdone', () => { if (this.mapOpen) this.layoutMapLabels(); });
     this.count();
     // touch: on-screen keys for the organ
     this.tkeys = document.getElementById('tkeys');
@@ -184,6 +185,7 @@ export class Game {
         if (!o.locked) b.addEventListener('click', (e) => { e.stopPropagation(); this.choiceEl.classList.remove('open'); this.choiceOpen = false; document.body.classList.remove('choosing'); this.ctx.audio.sfx('tick'); vibrate(); setTimeout(() => res(o.id), 200); });
         opts.appendChild(b);
       });
+      box.scrollTop = 0;
       this.choiceEl.classList.add('open');
     });
   }
@@ -264,8 +266,11 @@ export class Game {
       this.detail.querySelector('.x').addEventListener('click', () => this.detail.classList.remove('open'));
       this.detail.addEventListener('click', (e) => { if (e.target === this.detail) this.detail.classList.remove('open'); });
     }
-    this.detail.querySelector('.gd').className = 'gd ' + cls;
-    this.detail.querySelector('.gdc').innerHTML = html; this.detail.classList.add('open');
+    const pane = this.detail.querySelector('.gd');
+    pane.className = 'gd ' + cls;
+    pane.querySelector('.gdc').innerHTML = html;
+    pane.scrollTop = 0;
+    this.detail.classList.add('open');
   }
   // the story tree: the five nights left to right, each branching choice, the ones you have taken lit up
   openTree(cur) {
@@ -406,12 +411,65 @@ export class Game {
     this.pins = {};
     for (const [id, p] of Object.entries(LOC)) {
       const pin = document.createElementNS(NS, 'g'); pin.setAttribute('class', 'pin'); pin.dataset.id = id;
-      const fy = p.y < 60 ? p.y + 30 : p.y - 46;
       pin.innerHTML = `<circle class="halo" cx="${p.x}" cy="${p.y}" r="9"/><circle class="c" cx="${p.x}" cy="${p.y}" r="9" stroke-width="2.5"/><circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/><text x="${p.x + p.ox}" y="${p.y + p.oy}" text-anchor="${p.ax}"></text>
-        <g class="flag"><rect x="${p.x - 46}" y="${fy - 15}" width="92" height="26" rx="13"/><text class="ft" x="${p.x}" y="${fy + 3}" text-anchor="middle"></text></g>
-        <g class="badge"><rect height="32" rx="16"/><circle r="5"/><text></text></g>`;
+        <g class="flag"><rect/><text class="ft"></text></g>
+        <g class="badge"><rect/><circle/><text></text></g>`;
       pin.addEventListener('click', (e) => { e.stopPropagation(); this.pick(id); });
       g.appendChild(pin); this.pins[id] = pin;
+    }
+  }
+  layoutMapLabels() {
+    const view = this.mapEl.querySelector('svg').viewBox.baseVal;
+    const gap = 5;
+    const occupied = [];
+    const pins = Object.entries(this.pins);
+    for (const [id, pin] of pins) {
+      occupied.push(pin.querySelector('text').getBBox());
+      const { x, y } = LOC[id];
+      occupied.push({ x: x - 12, y: y - 12, width: 24, height: 24 });
+    }
+    const scale = document.body.classList.contains('compact') ? 1.35 : 1;
+    // Fit the count and status pills to the actual font. Prefer the original
+    // position, then try nearby positions when a neighbouring label occupies it.
+    for (const kind of ['badge', 'flag']) {
+      const clue = kind === 'badge';
+      for (const [id, pin] of pins) {
+        if (!pin.classList.contains(clue ? 'hinted' : 'flagged')) continue;
+        const p = LOC[id], group = pin.querySelector('.' + kind);
+        const text = group.querySelector('text'), rect = group.querySelector('rect');
+        if (clue) text.style.fontSize = (18 * scale) + 'px';
+        text.setAttribute('x', 0); text.setAttribute('y', 0);
+        const ink = text.getBBox(), left = clue ? 30 * scale : 9;
+        const w = Math.ceil(left + ink.width + 10), h = Math.ceil(ink.height + 7);
+        text.setAttribute('x', left - ink.x); text.setAttribute('y', (h - ink.height) / 2 - ink.y);
+        rect.setAttribute('width', w); rect.setAttribute('height', h); rect.setAttribute('rx', h / 2);
+        if (clue) {
+          const dot = group.querySelector('circle');
+          dot.setAttribute('cx', 16 * scale); dot.setAttribute('cy', h / 2); dot.setAttribute('r', 5 * scale);
+        }
+        const name = pin.querySelector('text').getBBox();
+        const align = p.ax === 'start' ? name.x : p.ax === 'end' ? name.x + name.width - w : p.x - w / 2;
+        const below = [align, Math.max(name.y + name.height, p.y + 12) + gap];
+        const above = [p.x - w / 2, Math.min(name.y, p.y - 12) - h - gap];
+        const options = [clue || p.y < 60 ? below : above, above, below,
+          [name.x - w - gap, p.y - h / 2], [name.x + name.width + gap, p.y - h / 2],
+          [p.x - w / 2, below[1] + h + gap], [p.x - w / 2, above[1] - h - gap]];
+        let best, leastOverlap = Infinity;
+        for (const [cx, cy] of options) {
+          const x = Math.min(Math.max(view.x + gap, cx), view.x + view.width - w - gap);
+          const y = Math.min(Math.max(view.y + gap, cy), view.y + view.height - h - gap);
+          let overlap = 0;
+          for (const b of occupied) {
+            const dx = Math.min(x + w, b.x + b.width + gap) - Math.max(x, b.x - gap);
+            const dy = Math.min(y + h, b.y + b.height + gap) - Math.max(y, b.y - gap);
+            overlap += Math.max(0, dx) * Math.max(0, dy);
+          }
+          if (overlap < leastOverlap) { best = { x, y, width: w, height: h }; leastOverlap = overlap; }
+          if (!overlap) break;
+        }
+        group.setAttribute('transform', `translate(${best.x} ${best.y})`);
+        occupied.push(best);
+      }
     }
   }
   openMap() {
@@ -435,26 +493,20 @@ export class Game {
       pin.classList.toggle('flagged', st === 'main' || here);
       const hn = st === 'open' ? this.hintsFor(id).length : 0;
       pin.classList.toggle('hinted', hn > 0);
-      if (hn > 0) { // a gold pill under (or above) the place name: "2 条线索"
-        const k = document.body.classList.contains('compact') ? 1.35 : 1;   // the map is drawn smaller on phones
-        const P = LOC[id], en = this.ctx.ui.lang === 'en', txt = en ? `${hn} clue${hn > 1 ? 's' : ''}` : `${hn} 条线索`, w = (en ? 96 : 112) * k;
-        const above = P.oy < 0, lx = above ? P.x : P.x + P.ox, ly = above ? P.y + 16 : P.y + P.oy + 14, ax = above ? 'middle' : P.ax, x0 = ax === 'start' ? lx : ax === 'end' ? lx - w : lx - w / 2;
-        const g = pin.querySelector('.badge'), r = g.querySelector('rect'); r.setAttribute('x', x0); r.setAttribute('y', ly); r.setAttribute('width', w); r.setAttribute('height', 32 * k); r.setAttribute('rx', 16 * k);
-        g.querySelector('circle').setAttribute('cx', x0 + 18 * k); g.querySelector('circle').setAttribute('cy', ly + 16 * k); g.querySelector('circle').setAttribute('r', 5 * k);
-        const t = g.querySelector('text'); t.setAttribute('x', x0 + 30 * k); t.setAttribute('y', ly + 22.5 * k); t.style.fontSize = (18 * k) + 'px'; t.textContent = txt;
-      }
+      if (hn > 0) pin.querySelector('.badge text').textContent = this.ctx.ui.lang === 'en'
+        ? `${hn} clue${hn > 1 ? 's' : ''}` : `${hn} 条线索`;
     }
     this.panel();
     M.classList.add('open'); document.body.classList.add('mapping');
+    this.layoutMapLabels();
     if (this._warn) { this._warn = false; setTimeout(() => this.ctx.ui.openLetter(T.warn), 600); }
     M.querySelector('.mx').style.display = this.S?.mode === 'roam' ? '' : 'none';
   }
   closeMap() { this.mapOpen = false; this.mapEl.classList.remove('open'); document.body.classList.remove('mapping'); }
   pick(id) {
-    const st = this.open(id);
-    if (!st) { this.sel = id; this.panel(); return; }
-    if (this.sel === id || TOUCH === false) { this.sel = id; this.panel(); }
-    this.sel = id; this.panel();
+    this.sel = id;
+    this.panel();
+    this.mapEl.querySelector('.mside').scrollTop = 0;
   }
   panel() {
     const N = NIGHTS[this.s.night], M = this.mapEl, id = this.sel;

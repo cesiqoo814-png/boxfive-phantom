@@ -254,7 +254,7 @@ body[data-lang="both"] .gtoast .zh + .en { display: block; }
 @keyframes jp { 30% { color: #fff; text-shadow: 0 0 14px var(--gold); transform: scale(1.15); } }
 .gchoice { position: fixed; inset: 0; z-index: 29; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--vh, 1vh) * 12); background: radial-gradient(ellipse at 50% 85%, rgba(0, 0, 0, .7), rgba(0, 0, 0, .1) 70%); opacity: 0; pointer-events: none; transition: opacity .8s; }
 .gchoice.open { opacity: 1; pointer-events: auto; }
-.gchoice .gc { text-align: center; width: min(760px, calc(var(--vw, 1vw) * 92)); }
+.gchoice .gc { text-align: center; width: min(760px, calc(var(--vw, 1vw) * 92)); max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .gchoice .q .zh { font-size: 20px; letter-spacing: .16em; color: var(--cream); } .gchoice .q .en { font-style: italic; font-size: 19px; color: rgba(236, 214, 170, .8); margin-top: 4px; }
 body[data-lang="both"] .gchoice .q .zh + .en, body[data-lang="both"] .gchoice .s .zh + .en { display: block; }
 .gchoice .s { margin-top: 8px; font-size: 13px; color: rgba(241, 231, 208, .5); }
@@ -288,7 +288,7 @@ body[data-lang="both"] .gji .zh + .en { display: inline; margin-left: 10px; }
 #card .letter .kick { color: #7a4a20; } #card .letter h2 .zh { color: #2a1a10; font-size: 22px; } #card .letter h2 .en { color: #7a4a20; font-size: 20px; }
 #card .letter .body p.zh { color: #3a2614; font-size: 15px; } #card .letter .body p.en { color: #5a3a20; font-size: 17px; font-style: italic; }
 #card .letter .sig { text-align: right; font-family: var(--en); font-style: italic; font-size: 22px; color: #7a0e09; margin-top: 12px; }
-.gend { position: fixed; inset: 0; z-index: 27; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 50%, rgba(4, 3, 2, .88), rgba(4, 3, 2, .55) 60%, rgba(4, 3, 2, .2)); opacity: 0; pointer-events: none; transition: opacity 2.5s; }
+.gend { position: fixed; inset: 0; z-index: 27; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 50%, rgba(4, 3, 2, .88), rgba(4, 3, 2, .55) 60%, rgba(4, 3, 2, .2)); opacity: 0; pointer-events: none; transition: opacity .22s ease-out; }
 .gend.open { opacity: 1; pointer-events: auto; }
 .gend .ge { text-align: center; width: min(640px, calc(var(--vw, 1vw) * 92)); }
 .gend .k { font-family: var(--cap); letter-spacing: .6em; font-size: 11px; color: var(--gold); } .gend .k .zh { font-family: var(--zh); letter-spacing: .4em; } .gend .k .en { display: inline !important; margin-left: 10px; }

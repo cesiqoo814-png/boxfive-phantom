@@ -1,7 +1,7 @@
 // The opera house as a map, and the five nights that move the story.
 const b = (zh, en) => ({ zh, en });
 
-// x/y: pin position on the cross-section map (viewBox 1000 × 590); roam: scene played when you just walk in.
+// x/y: pin position on the cross-section map (with space around the building for labels); roam: scene played when you just walk in.
 export const LOC = {
   roof:   { name: b('屋顶', 'The roof'), x: 675, y: 26, ax: 'start', ox: 16, oy: 5, roam: 'roof' },
   foyer:  { name: b('门厅 · 大楼梯', 'Grand Staircase'), x: 150, y: 262, ax: 'start', ox: 14, oy: 5, roam: 'masquerade' },
@@ -75,12 +75,12 @@ export const REL = {
 
 // cross-section of the Palais Garnier, used as the map
 export const MAP_SVG = `
-<svg viewBox="0 0 1000 590" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 -12 1000 650" xmlns="http://www.w3.org/2000/svg">
 <defs>
   <linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14110c"/><stop offset="1" stop-color="#0b0907"/></linearGradient>
   <radialGradient id="mglw"><stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
 </defs>
-<rect width="1000" height="590" fill="url(#msky)"/>
+<rect y="-12" width="1000" height="650" fill="url(#msky)"/>
 <g fill="#1a160f" stroke="#6d5b3a" stroke-width="1.5">
   <path d="M40 310 V205 Q155 150 270 205 V310 Z"/>
   <path d="M270 310 V175 Q415 70 560 175 V310 Z"/>

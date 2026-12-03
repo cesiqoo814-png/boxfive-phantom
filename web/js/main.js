@@ -290,6 +290,7 @@ document.getElementById('tback').addEventListener('click', (e) => { e.stopPropag
 // ---------- resize ----------
 function resize() {
   VP.update();
+  if (ctx.game?.mapOpen) ctx.game.layoutMapLabels();
   W = VP.w; H = VP.h;
   DPR = fitDPR(Math.min(window.devicePixelRatio || 1, DPR, DPR_MAX)); renderer.setPixelRatio(DPR);
   renderer.setSize(W, H, false);
