@@ -74,10 +74,14 @@ tk = np.arange(int(0.09 * SR)) / SR; tick = (np.sin(2 * np.pi * 1900 * tk) * np.
 CLICKS = [553, 931, 1074, 1226, 1433, 1749, 2314, 2625, 3228]                                  # v1 frames at 30 fps (shifted below)
 for f in CLICKS: put(fx, tick, f / 30 - SH, -21)
 
+import os
+if os.environ.get('CODA'):                                                              # the music-box coda after the title
+    pad = np.zeros((int(5.0 * SR), 2)); music, voice, fx = (np.vstack([b, pad]) for b in (music, voice, fx)); N = len(music)
+    put(fx, load(R + 'audio/musicbox_coda.wav')[:int(5.0 * SR)], 3296 / 30 + 0.15, -9)
 mix = music + voice + fx
 pk = np.abs(mix).max();
 if pk > 0.97: mix = np.tanh(mix / pk * 1.2) / np.tanh(1.2) * 0.97                          # soft knee only if the sum would clip
-sf.write(R + 'audio/mix.wav', mix, SR, subtype='PCM_24')
+sf.write(R + ('audio/mix_coda.wav' if os.environ.get('CODA') else 'audio/mix.wav'), mix, SR, subtype='PCM_24')
 for nm, bus in (('music', music), ('voice', voice), ('fx', fx)): sf.write(R + f'audio/stem_{nm}.wav', bus, SR, subtype='PCM_16')
 print('peak before limiter %.2f dBFS' % (20 * np.log10(pk)))
 print('VO cue: name, in, out, voice RMS dBFS, music RMS under it dBFS'); [print('  ', r, 'margin %.1f dB' % (r[3] - r[4])) for r in rep]

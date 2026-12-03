@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond.ttf) format('truetype'); font-weight: 300 700; }
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond-Italic.ttf) format('truetype'); font-weight: 300 700; font-style: italic; }
+@font-face { font-family: 'Cinzel'; src: url(../game/web/fonts/Cinzel.ttf) format('truetype'); font-weight: 400 900; }
+@font-face { font-family: 'NotoSerifSC'; src: url(../game/web/fonts/NotoSerifSC-sub.woff2) format('woff2'); font-weight: 200 900; }
+:root { --gold: #d8b46a; --cream: #f1e7d0; --zh: 'NotoSerifSC', 'Songti SC', serif; --en: 'Cormorant', Georgia, serif; --cap: 'Cinzel', serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #060403; color: var(--cream); font-family: var(--en); -webkit-font-smoothing: antialiased; }
+#bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #1c1410 0%, #0c0806 52%, #040302 100%); }
+#persp { position: absolute; inset: 0; perspective: 1700px; perspective-origin: 50% 38%; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 50%; transform-style: preserve-3d; }
+#map { position: absolute; left: 180px; top: 58px; width: 1560px; height: 920px; transform-style: preserve-3d; }
+#map svg { width: 100%; height: 100%; overflow: visible; }
+#map svg > rect { opacity: 0; }
+.pin { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
+.pin .dot { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #8a744a; background: #14110c; }
+.pin.on .dot { border-color: #ffe2a0; background: #ffe2a0; box-shadow: 0 0 18px 4px rgba(255, 214, 140, .65); }
+.pin.main.on .dot { box-shadow: 0 0 26px 8px rgba(255, 214, 140, .9); }
+.pin .ring { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #ffe2a0; opacity: 0; }
+.pin .lb { position: absolute; white-space: nowrap; top: -15px; opacity: .32; }
+.pin.on .lb { opacity: 1; }
+.pin .lb .zh { font-family: var(--zh); font-size: 25px; letter-spacing: .14em; color: var(--cream); text-shadow: 0 0 12px #000, 0 0 3px #000; }
+.pin .lb .en { font-style: italic; font-size: 20px; color: rgba(236, 214, 170, .75); margin-left: 10px; text-shadow: 0 0 10px #000; }
+.pin .beam { position: absolute; left: -1px; bottom: 0; width: 2px; height: 0; background: linear-gradient(to top, rgba(255, 226, 160, .9), rgba(255, 226, 160, 0)); transform-origin: 50% 100%; }
+.win { position: absolute; width: 300px; height: 169px; margin: -84px 0 0 -150px; border: 2px solid var(--gold); box-shadow: 0 16px 44px rgba(0,0,0,.7), 0 0 0 5px rgba(8,5,3,.85), 0 0 0 6px rgba(216,180,106,.35); background-size: cover; background-position: center; opacity: 0; }
+.win b { position: absolute; left: 0; right: 0; bottom: -40px; text-align: center; font-weight: 400; white-space: nowrap; }
+.win b .zh { font-family: var(--zh); font-size: 22px; letter-spacing: .16em; } .win b .en { font-style: italic; font-size: 19px; color: rgba(236, 214, 170, .8); margin-left: 10px; }
+#links { position: absolute; inset: 0; }
+/* mechanic line (style A) */
+#mech { position: absolute; left: 0; right: 0; top: 818px; text-align: center; opacity: 0; }
+#mech::before { content: ''; position: absolute; left: 0; right: 0; top: -44px; height: 250px; background: linear-gradient(to bottom, rgba(4,3,2,0), rgba(4,3,2,.82) 28%, rgba(4,3,2,.82) 72%, rgba(4,3,2,0)); z-index: -1; }
+#mech .k { font-family: var(--cap); font-size: 19px; letter-spacing: .5em; color: var(--gold); display: flex; align-items: center; justify-content: center; gap: 22px; }
+#mech .k::before, #mech .k::after { content: ''; width: 120px; height: 1px; background: linear-gradient(to right, transparent, var(--gold)); } #mech .k::after { transform: scaleX(-1); }
+#mech .k .zh { font-family: var(--zh); font-size: 21px; letter-spacing: .5em; }
+#mech .l { margin-top: 16px; font-family: var(--zh); font-size: 54px; font-weight: 500; letter-spacing: .16em; color: #fff4dc; text-shadow: 0 0 26px rgba(0,0,0,.9); }
+#mech .e { margin-top: 8px; font-style: italic; font-size: 34px; color: rgba(236, 214, 170, .9); }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="persp"><div id="stage"><div id="map"></div><svg id="links" viewBox="0 0 1920 1080"></svg><div id="wins"></div></div></div>
+<div id="mech"></div>
+<script>
+const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - (1 - x) * (1 - x), back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const $ = (s) => document.querySelector(s);
+let D, OPT, paths = [], pins = {}, wins = {};
+const SX = 1560 / 1000, MX = 180, MY = 58, P = (id) => [MX + D.loc[id].x * SX, MY + D.loc[id].y * SX];
+// when each place lights up (frame): chord 1 = tonight's story, chords 2 and 3 = the open places
+const AT = { roof: 0, office: 17, stage: 19, box5: 21, stable: 33, foyer: 35, dress: 37 };
+const WPOS = { roof: [1235, 255], office: [1640, 250], stable: [470, 760], stage: [1300, 700], foyer: [330, 290], dress: [1690, 620] }, WAT = { roof: 3, office: 17, stable: 33, stage: 64, foyer: 78, dress: 92 };
+window.setup = (data, opt) => {
+  D = data; OPT = opt;
+  $('#map').innerHTML = D.svg;
+  const svg = $('#map svg');
+  svg.querySelectorAll('path, line, rect, circle').forEach((e) => { if (e.closest('defs') || e.parentNode === svg && e.tagName === 'rect') return; let L = 600; try { L = e.getTotalLength(); } catch (x) {} e.style.strokeDasharray = L; e.dataset.len = L; e.dataset.fo = e.getAttribute('fill-opacity') || 1; paths.push(e); });
+  for (const [id, l] of Object.entries(D.loc)) {
+    const p = document.createElement('div'); p.className = 'pin' + (id === 'roof' ? ' main' : ''); p.style.left = l.x * SX + 'px'; p.style.top = l.y * SX + 'px';
+    const right = l.ax !== 'end'; p.innerHTML = `<div class="beam"></div><div class="ring"></div><div class="dot"></div><div class="lb" style="${right ? 'left:22px' : 'right:22px'}"><span class="zh">${l.zh}</span><span class="en">${l.en}</span></div>`;
+    $('#map').appendChild(p); pins[id] = p;
+  }
+  if (OPT === 2) for (const id of Object.keys(WPOS)) { const w = document.createElement('div'); w.className = 'win'; w.style.left = WPOS[id][0] + 'px'; w.style.top = WPOS[id][1] + 'px'; w.style.backgroundImage = `url(win/${id}.jpg)`; w.innerHTML = `<b><span class="zh">${D.loc[id].zh}</span><span class="en">${D.loc[id].en}</span></b>`; $('#wins').appendChild(w); wins[id] = w; }
+  $('#mech').innerHTML = `<div class="k"><span class="zh">${D.mech.k.zh}</span>${D.mech.k.en}</div><div class="l">${D.mech.zh}</div><div class="e">${D.mech.en}</div>`;
+};
+window.render = (f) => {
+  const N = OPT === 2 ? 133 : 61, k = f / N;
+  // the building draws itself in gold line, as if being inked
+  paths.forEach((e, i) => { const d = cl((f - (i % 9) * 1.2 + 6) / 26); e.style.strokeDashoffset = (+e.dataset.len) * (1 - io(d)); e.style.fillOpacity = (+e.dataset.fo) * cl((f - 8) / 20); });
+  for (const [id, p] of Object.entries(pins)) { const at = AT[id] ?? 999, on = f >= at, a = cl((f - at) / 10); p.classList.toggle('on', on);
+    const r = p.querySelector('.ring'); r.style.opacity = on ? (1 - a) * 0.9 : 0; r.style.transform = `scale(${1 + a * 3.2})`; p.querySelector('.dot').style.transform = `scale(${on ? 1 + (1 - out(a)) * 0.9 : 1})`;
+    if (OPT === 3) { p.style.transform = 'rotateX(-56deg)'; p.style.transformOrigin = '0 0'; const b = p.querySelector('.beam'); b.style.height = (on ? out(a) * 150 : 0) + 'px'; p.querySelector('.lb').style.top = on ? (-15 - out(a) * 20) + 'px' : '-15px'; } }
+  if (OPT === 1) { $('#stage').style.transform = `scale(${1.0 + out(k) * 0.05})`; }
+  if (OPT === 3) { $('#stage').style.transform = `translateY(${40 - k * 20}px) rotateX(56deg) rotateZ(${-9 + io(k) * 7}deg) scale(${1.08 + k * 0.08})`; }
+  if (OPT === 2) {
+    let svgl = ''; const z = io(cl((f - 104) / 29));                                   // the last second pushes into tonight's window: the roof
+    for (const [id, w] of Object.entries(wins)) { const a = cl((f - WAT[id]) / 7), pp = P(id), wp = WPOS[id]; w.style.opacity = a; w.style.transform = `scale(${0.6 + 0.4 * back(a)})`;
+      if (a > 0) svgl += `<path d="M${pp[0]} ${pp[1]} L${pp[0] + (wp[0] - pp[0]) * out(a)} ${pp[1] + (wp[1] - pp[1]) * out(a)}" stroke="#d8b46a" stroke-width="1.5" opacity=".6" fill="none"/>`; }
+    $('#links').innerHTML = svgl;
+    const wr = WPOS.roof, s = 1 + z * 5.4; $('#stage').style.transformOrigin = `${wr[0]}px ${wr[1]}px`; $('#stage').style.transform = `translate(${(960 - wr[0]) * z}px, ${(540 - wr[1]) * z}px) scale(${s})`;
+    for (const id of Object.keys(AT)) if (WAT[id] !== undefined && pins[id]) pins[id].classList.toggle('on', f >= Math.min(AT[id], WAT[id]));
+  }
+  const mo = cl((f - 20) / 10) * (OPT === 2 ? cl((100 - f) / 10) : 1); $('#mech').style.opacity = mo; $('#mech').style.transform = `translateY(${(1 - mo) * 10}px)`;
+};
+</script>
+</body>
+</html>

@@ -1,15 +1,18 @@
 # BOX FIVE trailer (16:9, 1:50) — work in progress
 
-A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v2 is in `page/trailer_v2.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v2_1080p.mp4`).
+A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v3 is in `options/trailer_v3.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v3_1080p.mp4`).
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
-| `page/` | The review page for cut v2: the preview film, two voice options to audition, notes |
+| `options/` | The review page for cut v3: the preview film, three looks for the mechanic lines, three map-segment options, the ending with and without the music-box coda |
+| `page/` | The earlier review page (voice audition clips) |
 | `cap/lib.mjs`, `cap/run.mjs` | Capture: Playwright opens the game with `?fixed`, a shim steps timers, rAF and CSS animations one frame at a time, PNG frames are piped to ffmpeg. `run.mjs <shots file> [ids]` records shots |
 | `cap/shots_a.mjs` … `shots_e.mjs` | The 31 shots in film order (camera scripts, cursor paths, the clicks on the game's real choice buttons) |
 | `cap/overlay.mjs`, `gfx/overlay.html` | The transparent overlay: subtitles, place captions, the thread along the bottom edge, the seven ending tickets, fades. All strings are read from `web/js/content*.js` |
+| `cap/mapopt.mjs`, `gfx/map.html` | The map segment as motion graphics drawn from the game's own map SVG (three options; `MAP=1\|2\|3` in `build.mjs`) |
+| `cap/shots_g.mjs`, `tools/coda.py` | The optional music-box coda (`CODA=1`): the shot and the tune, rendered from the game's own melody |
 | `edit/build.mjs` | The edit list (clip order and exact frame counts) and the final assembly: clips → overlay → sound |
 | `tools/mix.py` | The sound mix: the Toccata cut to picture, the six voice-over cues with music ducking, a few effects |
 | `tools/onsets.py`, `tools/env.py`, `tools/f0.py` | Music analysis (onsets, loudness) and voice pitch checks |
@@ -32,8 +35,8 @@ Video time = Toccata source time − 7.13 s from the pedal note on (source 12.5 
 
 ## Open points
 
-- Nobody has listened to the mix yet: levels were set by meter only (voice about 12–19 dB above the music under it, −15 LUFS overall). Voice A or B is still to be chosen by ear.
-- The film ends on the organ's final chords. A music-box coda was discussed and is not in v2.
+- Nobody has listened to the mix yet: levels were set by meter only (voice about 11–19 dB above the music under it, −15 LUFS overall). Voice A is chosen.
+- v3 uses mechanic-line look A, map option 1 and the organ ending. Looks B/C, map options 2/3 and the music-box coda are ready to swap in.
 
 ## Credits to carry into the post
 

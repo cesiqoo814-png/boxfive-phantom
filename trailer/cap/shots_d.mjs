@@ -16,10 +16,18 @@ export const SHOTS = [
     prep: `(() => { window.__ui('ui-marks', 'ui-toast'); })()`,
     events: { 2: `(() => { window.__ctx.game.quest('cesar', 0); })()` },
     cam: `(f, S, ctx) => { const k = __k(f, 0, 36, 'lin'); __set(S, __mix([0.5, 1.62, 7.0], [0.2, 1.6, 6.0], k), [-0.5, 1.15, -3], 52, 0); S.dof = { focus: 5, aper: 0.05 }; ctx.grade.exposure = 1.35; }` },
-  { id: 'd02', query: 'scene=roof&night=2', warm: 820, frames: 79,   // V 66.00–68.63 the roof in one take: the lovers; on the third chord the focus finds the one who listens
-    cam: `(f, S, ctx) => { const k = __k(f, 0, 79, 'io'), r = __k(f, 30, 46, 'io'); S.cap.ph.userData.dis(0);
-      __set(S, __mix([5.3, 1.8, 0.9], [4.2, 1.95, -0.6], k), __mix([-3.2, 3.6, -11], [-4.0, 3.0, -11], k), 46 - r * 9, 0);
-      S.dof = { focus: 5.6 + r * 9.5, aper: 0.16 }; ctx.grade.exposure = 1.08; }` },
+  { id: 'd02a', query: 'scene=roof&night=2', warm: 820, frames: 40,   // V 66.00–67.3 a rose in the snow; on the second chord it is picked up and the wind takes the petals
+    prep: `(() => { const S = window.__ctx.cur(); S.player.pos.set(2.6, 0, -0.6); S.cap.petals.material.size = 0.05; window.__ui('ui-marks', 'ui-lab'); })()`,
+    events: { 17: `(() => { const S = window.__ctx.cur(); window.__click(); S.cap.blow(window.__ctx); S._timers = []; window.__ts = 0.5; window.__ui(); })()` },
+    cam: `(f, S, ctx) => { const k = __k(f, 17, 40, 'io'), a = __k(f, 0, 17, 'out');
+      __set(S, [2.95 - a * 0.1, 0.72 + k * 0.1, 0.25 - a * 0.15], __mix([1.6, 0.14, -1.8], [2.3, 0.95, -1.9], k), 38 + k * 3, 0);
+      const it = S.items.find((i) => i.id === 'rose'), sp = ctx.game.screenOf(it, S); const p = __path(f, [[0, 700, 190], [12, sp.x + 3, sp.y + 4], [17, sp.x + 3, sp.y + 4], [30, sp.x + 40, sp.y + 70]]); __ptr(p[0], p[1], f < 30);
+      S.dof = { focus: 2.3, aper: 0.14 }; ctx.grade.exposure = 1.1; }` },
+  { id: 'd02b', query: 'scene=roof&night=2', warm: 820, frames: 51,   // V 66.9–68.63 the third chord: the one who listens, alone under the statue
+    prep: `(() => { const S = window.__ctx.cur(); S.cap.blow(window.__ctx); S._timers = []; })()`, warm2: 150,
+    cam: `(f, S, ctx) => { const k = __k(f, 0, 51, 'out'); S.cap.ph.userData.dis(0);
+      __set(S, __mix([-1.7, 1.42, -5.6], [-2.5, 1.5, -6.8], k), [-5.4, 1.72, -11], 35 - k * 3, 0.02);
+      S.dof = { focus: 6.4 - k * 1.4, aper: 0.1 }; ctx.grade.exposure = 1.1; }` },
   { id: 'd03', query: 'scene=masquerade&night=4', save: { night: 4, flags: { mask: 'white', unmask: 'take' } }, warm: 620, frames: 154,   // V 68.63–73.77 the masked ball (VO)
     cam: `(f, S, ctx) => { const k = __k(f, 0, 154, 'io');
       __set(S, __mix([-6.2, 0.85, 10.2], [1.2, 2.5, 7.2], k), __mix([1, 2.0, -3], [0, 3.4, -9], k), 52 - k * 6, 0);

@@ -44,12 +44,33 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: transp
 .tk7 .fl { position: absolute; inset: 0; border-radius: 6px; background: #fff3d0; opacity: 0; }
 #found { position: absolute; left: 0; right: 0; top: 112px; text-align: center; opacity: 0; font-family: var(--cap); font-size: 20px; letter-spacing: .5em; color: var(--gold); }
 #found .zh { font-family: var(--zh); font-size: 24px; letter-spacing: .45em; margin-right: 22px; } #found b { font-family: var(--en); font-weight: 500; font-size: 40px; letter-spacing: .12em; margin: 0 26px; color: #f3d9a4; }
+
+/* mechanic lines: how the game works. Their own layer, centred, never mistaken for a subtitle or a place caption. Three looks: body.mA / mB / mC */
+#mech { position: absolute; left: 0; right: 0; top: 500px; text-align: center; opacity: 0; }
+#mech .k .zh { font-family: var(--zh); }
+body.mA #mech::before { content: ''; position: absolute; left: 0; right: 0; top: -70px; height: 300px; background: linear-gradient(to bottom, rgba(4,3,2,0), rgba(4,3,2,.8) 30%, rgba(4,3,2,.8) 70%, rgba(4,3,2,0)); z-index: -1; }
+body.mA #mech .k { font-family: var(--cap); font-size: 19px; letter-spacing: .5em; color: var(--gold); display: flex; align-items: center; justify-content: center; gap: 22px; }
+body.mA #mech .k::before, body.mA #mech .k::after { content: ''; width: 120px; height: 1px; background: linear-gradient(to right, transparent, var(--gold)); } body.mA #mech .k::after { transform: scaleX(-1); }
+body.mA #mech .k .zh { font-size: 21px; letter-spacing: .5em; }
+body.mA #mech .l { margin-top: 16px; font-family: var(--zh); font-size: 56px; font-weight: 500; letter-spacing: .16em; color: #fff4dc; text-shadow: 0 0 26px rgba(0,0,0,.9); }
+body.mA #mech .e { margin-top: 8px; font-style: italic; font-size: 35px; color: rgba(236, 214, 170, .9); }
+body.mB #mech .card { display: inline-block; position: relative; padding: 22px 54px 24px; background: linear-gradient(135deg, #e9dcc0, #d8c49c); color: #2a1a0c; border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.6); transform: rotate(-1.2deg); }
+body.mB #mech .card::before, body.mB #mech .card::after { content: ''; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: #0c0706; } body.mB #mech .card::before { left: -11px; } body.mB #mech .card::after { right: -11px; }
+body.mB #mech .k { font-family: var(--cap); font-size: 14px; letter-spacing: .4em; color: #7a1a10; border-bottom: 1px solid rgba(42,26,12,.25); padding-bottom: 9px; margin-bottom: 12px; } body.mB #mech .k .zh { font-size: 15px; margin-right: 14px; }
+body.mB #mech .l { font-family: var(--zh); font-size: 44px; font-weight: 600; letter-spacing: .14em; }
+body.mB #mech .e { margin-top: 4px; font-style: italic; font-size: 29px; color: #6a4a24; }
+body.mC #mech .card { display: inline-block; position: relative; padding: 26px 64px 26px; border: 1px solid rgba(216, 180, 106, .6); background: rgba(10, 6, 4, .78); box-shadow: 0 0 60px rgba(216, 180, 106, .16); }
+body.mC #mech .card::before { content: ''; position: absolute; inset: 7px; border: 1px solid rgba(216, 180, 106, .2); }
+body.mC #mech .k { font-family: var(--cap); font-size: 16px; letter-spacing: .45em; color: var(--gold); margin-bottom: 12px; } body.mC #mech .k .zh { font-size: 17px; margin-right: 14px; } body.mC #mech .k::before { content: '◆'; font-size: 11px; margin-right: 16px; vertical-align: 2px; }
+body.mC #mech .l { font-family: var(--zh); font-size: 46px; letter-spacing: .16em; color: var(--cream); }
+body.mC #mech .e { margin-top: 6px; font-style: italic; font-size: 31px; color: var(--gold); }
 </style>
 </head>
 <body>
 <div id="tix"><div class="bg"></div><div id="tks"></div><div id="found"></div></div>
 <svg id="fate" viewBox="0 0 1920 1080"></svg>
 <div id="cap"></div>
+<div id="mech"></div>
 <div id="sub"></div>
 <div id="blk"></div>
 <script>
@@ -57,9 +78,9 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: transp
 const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - (1 - x) * (1 - x);
 const fade = (f, a, b, i = 9, o = 9) => cl((f - a) / i) * cl((b - f) / o);
 const $ = (s) => document.querySelector(s);
-let D = null, lastSub = -1, lastCap = -1;
+let D = null, lastSub = -1, lastCap = -1, lastMech = -1;
 window.setup = (data) => {
-  D = data;
+  D = data; document.body.className = 'm' + (D.mechStyle || 'A');
   // tickets
   const pos = D.fate.tix, rot = [-3.5, 1.5, 3, 2.5, -2, 2, -3];
   $('#tks').innerHTML = D.endings.map((e, i) => `<div class="tk7${i ? ' lock' : ''}" style="left:${pos[i][0]}px;top:${pos[i][1]}px" data-r="${rot[i]}"><div class="tm"><div class="th"><span>BOX FIVE</span><span>LOGE Nº 5</span></div>
@@ -79,6 +100,10 @@ window.render = (f) => {
   let ci = -1, co = 0; D.caps.forEach((c, i) => { const o = fade(f, c.a, c.b, 12, 14); if (o > co) { co = o; ci = i; } });
   if (ci !== lastCap && ci >= 0) { lastCap = ci; const c = D.caps[ci]; $('#cap').innerHTML = (c.n ? `<div class="n"><span class="zh">${c.n.zh}</span><i></i><span>${c.n.en}</span></div>` : '') + (c.w ? `<div class="w"><span class="zh">${c.w.zh}</span><span class="en">${c.w.en}</span></div>` : ''); }
   $('#cap').style.opacity = co; $('#cap').style.transform = `translateX(${(1 - co) * -14}px)`;
+  // mechanic lines
+  let mi = -1, mo = 0; (D.mech || []).forEach((m, i) => { const o = fade(f, m.a, m.b, 9, 10); if (o > mo) { mo = o; mi = i; } });
+  if (mi !== lastMech && mi >= 0) { lastMech = mi; const m = D.mech[mi]; $('#mech').innerHTML = `<div class="card"><div class="k"><span class="zh">${m.k.zh}</span>${m.k.en}</div><div class="l">${m.zh}</div><div class="e">${m.en}</div></div>`; $('#mech').style.top = (m.y || 470) + 'px'; }
+  $('#mech').style.opacity = mo; $('#mech').style.transform = `translateY(${(1 - mo) * 12}px)`;
   // the thread: grows with the film from the first choice; every choice leaves a knot and the stub of the road not taken; on the seven chords it opens into seven
   const F = D.fate, y0 = 1046, x0 = 96, x1 = 1824; let svg = '';
   if (f >= F.a && f < F.z) {
