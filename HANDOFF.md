@@ -61,7 +61,7 @@ Proposal page: https://kzyahfaxhxppsryq-pg.agentspace.page/ (src review/playabil
 - Auto-advance fallback timers removed (only hint timers remain). Copy for all of this: js/content2.js.
 - Mobile: js/platform.js. Portrait phone → #app rotated 90° (body.rot), pointer + drag deltas mapped (VP.map/mapDelta), CSS uses --vw/--vh (app units) and body.narrow/compact instead of media queries. Touch: tap-to-walk, pinch zoom, back button, on-screen organ keys. Low tier on phones: DPR ≤1.25 + pixel budget, no MSAA/DOF, figures ×0.45 particles, adaptive drop of bloom.
 - 小红书 小工具: `node tools/xhs/build.mjs` → dist-xhs/boxfive-xhs.zip (5.15 MiB, audit PASS), `node tools/xhs/smoke.mjs`. Audio = mono AAC base64 chunks (audio.js hook PHO_AUDIO), GLB = decoded meshopt base64 (actor.js hook PHO_GLB), fonts re-subset every build, classic IIFE ES2017 bundle. Container storage = xhs Storage API (9.46+), memory-only when the version is unknown. Not yet verified in the 创服平台 simulator / Android / iOS — Chloe's step.
-- Debug: ?scene=<id>&mode=roam&night=N, ?scene=prologue&map&night=N (map), ?rot (force rotation), ?touch, ?mobile, ?hq. Flow test: .review/flow.mjs (drives the five nights via __ctx.next()).
+- Debug: ?scene=<id>&mode=roam&night=N, ?scene=prologue&map&night=N (map), ?rot (force rotation), ?touch, ?mobile, ?hq. Flow test: tools/review/flow.mjs (drives the five nights via __ctx.next()); see tools/review/README.md for the other checks.
 
 ## v5.1 (2026-12-02): Chloe's phone test
 - Interactables: the 3D glints are gone. Each item now gets a small DOM marker (.gmk, game.prepare). Tapping the marker uses the item. A tap that misses picks the nearest visible marker within 56 px on touch screens, 30 px on desktop. Markers show for items up to 34 m away (80 m for reach>20 items).
@@ -83,3 +83,7 @@ Proposal page: https://kzyahfaxhxppsryq-pg.agentspace.page/ (src review/playabil
 - Lake N1 ride ×1.7 with the siren at ride 11. Fall: S.goTo routes along the aisles and the crash shot is held until u=6.5. Masquerade follow → the Persian at the top of the stairs (persTop1–4) → N5; stay → stayRing.
 - Chapter/night cards share one layout (small night line, big zh title, en on its own line).
 - Ending: one screen. A ticket (tap → stub popup with the full text); six tiles open detail lists where locked entries are blurred with a where-to-look hint; branches → story tree. Closing the programme after an ending reopens the ending (game.endedId), so you can't get stuck in the finale.
+
+
+## Where things live (2026-12-03)
+At Chloe's request, the working copy on the shared Mac (rentamac) was deleted after this push. Everything needed is in this repo: the site (`web/`), the 小红书 build (`node tools/xhs/build.mjs`, which needs ffmpeg, `python3 -m fontTools` and `npm i` in tools/xhs), and the test scripts (`tools/review/`). Published pages stay online: the proposal page https://kzyahfaxhxppsryq-pg.agentspace.page/, the marker options page https://sam7khxvzabpfv62-pg.agentspace.page/, and the v5 preview https://wl3ctoobakozf7t3-pg.agentspace.page/ (that one can no longer be re-published from the deleted copy; rebuild from the repo).
