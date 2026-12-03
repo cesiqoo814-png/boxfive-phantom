@@ -334,7 +334,8 @@ body[data-lang="both"] .gobj .ot .zh + .en { display: block; }
 .gbeacon .arr::after { content: ''; position: absolute; left: 22px; top: 8px; border: 7px solid transparent; border-left: 11px solid var(--gold); filter: drop-shadow(0 0 6px var(--gold)); }
 .gbeacon.off .arr { display: block; }
 .gbeacon b { position: absolute; left: 16px; top: -8px; font: 500 12px var(--en); color: var(--gold); text-shadow: 0 0 8px #000; white-space: nowrap; }
-#sub { pointer-events: auto; cursor: pointer; }
+#sub.on { pointer-events: auto; cursor: pointer; }
+body:is(.choosing, .ending) #sub { visibility: hidden; pointer-events: none; }
 .mark { opacity: .7; }
 
 /* gate v3: chandelier above, crisp type below */
@@ -742,9 +743,11 @@ body[data-intro="burn"] #chapter, body[data-intro="help"] #chapter { visibility:
   font: inherit; font-size: 13px; letter-spacing: .12em; color: var(--gold);
 }
 body:is(.night-title, .mapping) :is(#sub, #where, #hint, #hots, #chapter, #next, .gmarks, .glab, .gobj, .gbeacon) { visibility: hidden; }
-/* the place label bottom-left steps aside while a subtitle is up */
-body.subon #where { opacity: 0; }
-#where { transition: opacity .5s; }
+/* The scene label waits for the outgoing subtitle's fade before returning. */
+#where { visibility: hidden; opacity: 0; }
+#where.on { visibility: visible; opacity: 1; transition: visibility 0s .95s, opacity .35s .95s; }
+#night:not(.on) > *, #map:not(.open) > .mwrap { visibility: hidden; }
+body:not([data-intro="title"], [data-intro="fade"]) #chapter { visibility: hidden; }
 /* map clue pills (replace the small blue count dots) */
 #map .pin .badge rect { fill: rgba(20, 15, 9, .92); stroke: #e7bd62; stroke-width: 1.6; }
 #map .pin .badge circle { fill: #ffe9c0; stroke: none; }
@@ -764,3 +767,12 @@ body.compact #chapter { top: 44%; }
 /* the first screen fades in only once its fonts are ready (no flash of a fallback font, no swap) */
 html:not(.fonts) #gate .gwrap, html:not(.fonts) #top { opacity: 0; }
 #gate .gwrap, #top { transition: opacity .9s ease; }
+
+/* The chandelier's gold diamond is the touch target itself. */
+.gmk.goal-target { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+.gmk.goal-target i, body.touch .gmk.goal-target i {
+  width: 17px; height: 17px; border-radius: 2px; transform: rotate(45deg);
+  background: rgba(153, 104, 32, .6); border: 2px solid #ffdf98; box-shadow: 0 0 12px #b38849;
+}
+.gmk.goal-target i::after { content: none; }
+body.narrow[data-scene="fall"] .gobj { left: 50%; }

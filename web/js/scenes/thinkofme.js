@@ -87,7 +87,7 @@ export default {
       item(S, { id: 'column', at: col, hr: 0.25, gs: 0.12, reach: 1.6, label: { zh: '包厢的柱子', en: 'The column of the box' }, verb: { zh: '敲一敲', en: 'Knock on it' }, use: (ctx, it) => {
         it.done = false;
         if (!G.flag('passage')) { S.sayNow('knock', 4); ctx.audio.sfx('tick'); return; }
-        if (G.open('lair')) { S.sayNow('pass', 4); ctx.audio.sfx('whoosh', { dur: 2.5, v: 0.3 }); P.locked = true; S.later(3.2, () => { P.locked = false; G.visit('lair'); }); }
+        if (G.open('lair')) { S.sayNow('pass', 4); ctx.audio.sfx('whoosh', { dur: 2.5, v: 0.3 }); P.locked = true; S.afterLines(() => { P.locked = false; G.visit('lair'); }); }
         else S.sayNow('passno', 5);
       } });
       item(S, { id: 'faust', at: stagePos.clone().add(new THREE.Vector3(0, 1.2, 0)), hr: 1.2, reach: 40, walk: false, label: { zh: '台上在排练', en: 'A rehearsal on stage' }, verb: { zh: '坐下来看一段', en: 'Sit and watch' }, once: true, when: () => N === 2 || N === 4,
@@ -111,7 +111,8 @@ export default {
     }
     function finale(ctx) {
       ctx.audio.sfx('applause', { dur: 7, v: 0.45 }); S.sayNow('l4', 6); ctx.game.objective(null);
-      S.later(7, (ctx) => { S.sayNow('backstage', 4); }); S.later(9, (ctx) => ctx.next());
+      S.say('backstage', 4);
+      S.afterLines((ctx) => ctx.next());
     }
     S.enter = (ctx) => {
       if (roam) {

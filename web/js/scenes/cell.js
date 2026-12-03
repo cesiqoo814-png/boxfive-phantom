@@ -87,7 +87,7 @@ export default {
       } else {
         S.sayNow('scorp', 5); water.visible = true; endT = S.t; endKind = 'flood'; ctx.audio.sfx('whoosh', { dur: 5, v: 0.5 });
         if (G.C >= 1) S.later(7, () => G.ending('bride'));
-        else S.later(6, () => { S.sayNow('saved', 6); G.rel('R', 1); S.later(6, () => { P.locked = false; ctx.next(); }); });
+        else S.later(6, () => { S.sayNow('saved', 6); G.rel('R', 1); S.afterLines(() => { P.locked = false; ctx.next(); }); });
       }
     }
     S.enter = (ctx) => {

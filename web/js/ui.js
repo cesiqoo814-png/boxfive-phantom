@@ -83,6 +83,7 @@ export class UI {
     this.chapterContinue.hidden = true;
     this.chap.classList.remove('on');
     this.scenes = list; this.cur = i; this.buildProg();
+    this.where.classList.remove('on');
     this.clearHots(); this.sub.classList.remove('on'); document.body.classList.remove('chapon', 'subon'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
     this.nextBtn.classList.remove('on');
     const S = T.scenes[def.id] || {}, v = this.ctx?.visit || {}, N = NIGHTS[v.night || 0], L = LOC[v.loc];
@@ -147,6 +148,7 @@ export class UI {
       else this.sub.classList.remove('on');
       document.body.classList.toggle('subon', !!line);
     }
+    this.where.classList.toggle('on', !this.sub.classList.contains('on') && !s._after && !def.hidden);
     // hint
     const hk = s.hint ?? null;
     if (hk !== this.hintKey) {

@@ -24,7 +24,7 @@ export function explorer(S, camera, o) {
   };
   // tween(dur, k => …): runs a small animation over dur seconds
   S.tween = (dur, fn, done) => { (S._tw ||= []).push({ t0: S.t, dur, fn, done }); };
-  S.afterLines = (fn, pad = 0.6) => { S._after = { fn, pad, at: -1 }; };
+  S.afterLines = (fn, pad = 1) => { S._after = { fn, pad, at: -1 }; };
   S.tickKit = (dt, ctx) => {
     if (document.body.dataset.intro || S !== ctx.cur()) return;
     if (ctx?.game?.storyPaused?.()) S.hold = (S.hold || 0) + dt;

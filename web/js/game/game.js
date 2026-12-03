@@ -553,6 +553,10 @@ export class Game {
     if (!it.hit) { it.hit = new THREE.Mesh(new THREE.SphereGeometry((it.hr ?? 0.4) * (TOUCH ? 1.35 : 1), 8, 6), new THREE.MeshBasicMaterial({ visible: false })); it.hit.position.copy(it.at); S.scene.add(it.hit); }
     if (it.glint !== false) {
       const m = el('button', 'gmk' + (it.letter ? ' letter' : it.quest ? ' quest' : it.lines ? ' talk' : ''), '<i></i>');
+      if (it === S.goalItem) {
+        m.classList.add('goal-target');
+        m.setAttribute('aria-label', [it.label.zh, it.label.en].join(' · '));
+      }
       m.addEventListener('pointerdown', (e) => e.stopPropagation());
       m.addEventListener('click', (e) => { e.stopPropagation(); if (this.choiceOpen || this.mapOpen || this.S?.player?.locked) return; this.activate(it, this.S, this.ctx); });
       m.addEventListener('pointerenter', () => { this.hoverMk = it; });
@@ -606,7 +610,9 @@ export class Game {
     document.body.classList.toggle('closeup', !!(S.player && (S.seated || S.scope || S.zoomed)));
     // waypoint for the current objective
     const g = typeof S.goal === 'function' ? S.goal() : S.goal;
-    const show = g && this._obj && !this.choiceOpen && !S.player?.locked && !this.mapOpen;
+    // An on-screen target already has its own touch button. Keep the waypoint for off-screen guidance.
+    const targetVisible = S.goalItem?.at === g && S.goalItem?.mk?.classList.contains('on');
+    const show = g && !targetVisible && this._obj && !this.choiceOpen && !S.player?.locked && !this.mapOpen;
     this.beacon.classList.toggle('on', !!show);
     this.obj.classList.toggle('hasgo', !!(g && S.player));
     if (show) {

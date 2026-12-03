@@ -183,7 +183,7 @@ export default {
       Pl.pos.set(boat.position.x + 1.6 + Math.sin(t * 0.08) * 0.8, 0, boat.position.z + 5.2);
       if (t < 1) { Pl.face(boat.position.clone().add(new THREE.Vector3(0, 1.2, -1)), 0.5); Pl.yaw = Pl.lookYaw; }
       Pl.update(dt, ctx.keys); S.tickKit(dt, ctx);
-      if (!roam && R > 50 && S.once('arrive')) { S.sayNow(n5 ? 'n5b' : 'arrive', 4); ctx.game.objective(null); S.later(4, (ctx) => ctx.next()); }
+      if (!roam && R > 50 && S.once('arrive')) { S.sayNow(n5 ? 'n5b' : 'arrive', 4); ctx.game.objective(null); S.afterLines((ctx) => ctx.next()); }
       const dr = S.drown ? smooth(S.drown, S.drown + 0.8, t) * (1 - smooth(S.drown + 3.6, S.drown + 5, t)) : 0;
       S.dof = { focus: camera.position.distanceTo(boat.position) - 0.5, aper: 0.3 };
       tick(scene, t, dt);

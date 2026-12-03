@@ -26,20 +26,28 @@ export default {
     const embers = glow(0xff7a30, 9, 0); embers.position.copy(land).add(new THREE.Vector3(0, -2.5, 0)); scene.add(embers);
     const D = dust(2500, new THREE.Box3(new THREE.Vector3(-9, 0.5, -4), new THREE.Vector3(9, 15, 22)), { size: 40, base: 0.02 }); scene.add(D);
     const S = { scene, camera, hotspots: [], fell: -1 };
-    const Pl = explorer(S, camera, { pos: [0, 0, 19], yaw: 0, eye: 1.62, speed: 3.2, bounds: [{ rect: [-1.0, 3.2, 1.0, 19.5] }, { rect: [-8, 2.3, 8, 3.4] }, { rect: [-8.2, 2.3, -6.6, 19.8] }, { rect: [6.6, 2.3, 8.2, 19.8] }, { rect: [-8.2, 18.4, 8.2, 19.8] }] });
-    floorPlane(S, 30, 30, 0, 12, 0); Pl.lookPitch = Pl.pitch = 0.72;
+    const Pl = explorer(S, camera, { pos: [0, 0, 19], yaw: 0, eye: 1.62, speed: 3.2, limits: { pitch: [-0.85, Math.PI / 2 - 0.01] }, bounds: [{ rect: [-1.0, 3.2, 1.0, 19.5] }, { rect: [-8, 2.3, 8, 3.4] }, { rect: [-8.2, 2.3, -6.6, 19.8] }, { rect: [6.6, 2.3, 8.2, 19.8] }, { rect: [-8.2, 18.4, 8.2, 19.8] }] });
+    floorPlane(S, 30, 30, 0, 12, 0);
     item(S, { id: 'gch', at: hang.clone().add(new THREE.Vector3(2.8, -2.2, 0)), hr: 1.2, reach: 99, card: 'garnierchandelier', when: () => S.fell < 0 });
     item(S, { id: 'acc', at: [-3.5, 4.5, 2], hr: 0.6, reach: 99, card: 'accident1896', when: () => S.fell > 0 && S.t - S.fell > 5 });
     item(S, { id: 'stg', at: [3.5, 3.5, 1], hr: 0.6, reach: 99, card: 'stagechandelier', when: () => S.fell > 0 && S.t - S.fell > 6 });
     S.enter = (ctx) => {
       ctx.audio.music('waltz', { gain: 0.35, verb: 0.6 }); ctx.audio.amb('crowd', { gain: 0.4 }); ch.group.position.copy(hang);
       S.say('l1', 5);
-      S.later(2, (ctx) => { ctx.game.objective({ zh: '抬头看：点击那盏吊灯', en: 'Look up — click the chandelier' }); S.goal = hang.clone().add(new THREE.Vector3(0, -3, 0)); });
+      S.later(2, (ctx) => {
+        if (S.swayT) return;
+        S.goal = S.goalItem.at;
+        ctx.game.objective({ zh: '抬头看：点击那盏吊灯', en: 'Look up — click the chandelier' });
+      });
     };
-    item(S, { id: 'chand', at: hang.clone().add(new THREE.Vector3(0, -2.6, 0)), hr: 2.2, reach: 99, walk: false, label: { zh: '吊灯', en: 'The chandelier' }, verb: { zh: '点击', en: 'Click' }, once: true, when: () => !S.swayT, use: (ctx) => sway(ctx) });
+    S.goalItem = item(S, { id: 'chand', at: hang.clone().add(new THREE.Vector3(0, -2.6, 0)), hr: 2.2, reach: 99, walk: false, label: { zh: '吊灯', en: 'The chandelier' }, verb: { zh: '点击', en: 'Click' }, face: false, once: true, when: () => !S.swayT, use: (ctx) => sway(ctx) });
+    S.goTo = () => { Pl.stop(); Pl.face(S.goalItem.at); };
+    S.goTo();
+    Pl.pitch = Pl.lookPitch;
     async function sway(ctx) {
       if (S.swayT) return; S.swayT = S.t; ctx.audio.sfx('rattle'); ctx.audio.sfx('rattle', { delay: 1 }); S.sayNow('sway', 4);
       const G = ctx.game;
+      S.goal = null; G.objective(null);
       // if you stood with him on the roof, you see him up there — and can call his name
       if (G.flag('roofStay') && !S.called) {
         S.called = true; S.awaitingCallChoice = true;
@@ -70,8 +78,11 @@ export default {
       S.goal = null; const zoneW = G.flag('box5') === 'stay' ? 6.4 : 5; const under = !G.flag('spared') && Math.abs(Pl.pos.x) < zoneW;
       G.flag('dodged', !under);
       if (under) { G.flag('hurt', true); if (G.quest('giry') === undefined) G.quest('giry', 0); }
-      S.later(2.4, (ctx) => S.sayNow(G.flag('spared') ? 'spared' : under ? 'hurt' : 'safe', 5));
-      S.later(6.6, (ctx) => S.sayNow('end', 5)); S.later(11, (ctx) => ctx.next());
+      S.later(2.4, () => {
+        S.sayNow(G.flag('spared') ? 'spared' : under ? 'hurt' : 'safe', 5);
+        S.say('end', 5);
+        S.afterLines((ctx) => ctx.next());
+      });
     }
     const look = new THREE.Vector3();
     S.update = (dt, ctx) => {
