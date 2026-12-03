@@ -14,4 +14,4 @@ import stable from './stable.js';
 import cell from './cell.js';
 
 export const SCENES = [gate, prologue, thinkofme, mirror, lakeS, lair, roof, fall, masquerade, finale, backstage, office, stable, cell];
-export const BY_ID = Object.fromEntries(SCENES.map((s) => [s.id, s]));
+export const BY_ID = SCENES.reduce((o, s) => { o[s.id] = s; return o; }, {});

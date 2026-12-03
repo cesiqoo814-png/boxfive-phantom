@@ -4,7 +4,8 @@ import { dust, glow, tick, damp, getEnv, smooth, ease, clamp, lerp, rnd, gold, b
 import { marble } from '../fx/surfaces.js';
 import { halfMask } from '../fx/props.js';
 import { actor } from '../fx/actor.js';
-import { explorer, item, floorPlane, zone, tickZones } from '../game/kit.js';
+import { explorer, item, floorPlane, zone, tickZones, talk } from '../game/kit.js';
+import { npc } from '../fx/npc.js';
 
 // Act Two opens: a masked ball on the Grand Staircase. Then Red Death comes down the stairs.
 export default {
@@ -86,32 +87,75 @@ export default {
 
     let spin = 0;
     const S = { scene, camera, hotspots: [], rdT: -1 };
+    const roam = ctx.visit?.mode === 'roam', G = ctx.game, N = ctx.visit?.night || 4;
+    if (roam) { crowd.forEach((f) => (f.visible = false)); masks.forEach((m) => (m.visible = false)); conf.visible = false; }
     const Pl = explorer(S, camera, { pos: [0.8, 0, 9.5], yaw: 0, eye: 1.62, speed: 2.2, bounds: [{ rect: [-7, -2.8, 7, 12] }, { rect: [-3.6, -11, 3.6, -2.7] }],
       floorY: (x, z) => (z > -3 ? 0 : Math.min(LY, (-3 - z) / run * rise)) });
     floorPlane(S, 30, 24, 0, 2, 0);
     item(S, { id: 'stairs', at: [W0 / 2 + 0.2, 2.2, Z0 - 2], hr: 0.6, reach: 4, card: 'staircase' });
     item(S, { id: 'balls', at: [-5.5, 1.6, 4.5], hr: 0.6, reach: 4, card: 'balls' });
-    item(S, { id: 'post', at: post.position.clone(), hr: 0.25, reach: 2.2, letter: 'l7', once: true, label: { zh: '楼梯柱上的面具', en: 'A mask on the newel post' } });
+    item(S, { id: 'post', at: post.position.clone(), hr: 0.25, reach: 2.2, letter: 'l7', once: true, when: () => !roam || !G.s.letters.includes('l7'), label: { zh: '楼梯柱上的面具', en: 'A mask on the newel post' } });
+    const MASKS = [['white', { zh: '白色半脸面具', en: 'White half mask' }, { zh: '素净，像他那张', en: 'Plain, like his' }], ['sun', { zh: '金色太阳面具', en: 'Gold sun mask' }, { zh: '最显眼的那一张', en: 'The one everyone notices' }], ['skull', { zh: '红色骷髅面具', en: 'Red skull mask' }, { zh: '和今晚的某个人很配', en: 'It suits someone here tonight' }]];
+    async function pickMask(ctx) {
+      const r = await G.choice({ title: { zh: '挑一张面具。', en: 'Choose a mask.' }, options: MASKS.map(([id, l, n]) => ({ id, label: l, note: n })) });
+      G.flag('mask', r); G.give('mask_' + r, true); S.sayNow('maskPick', 4);
+    }
+    let giry = null, persian = null, slideT = -1;
+    if (roam) {
+      // Madame Giry at the foot of the stairs
+      if (N <= 3 || G.flag('hurt')) {
+        giry = npc('giry'); giry.position.set(-2.4, 0, -1.2); scene.add(giry);
+        talk(S, { id: 'giry', at: [-2.4, 1.2, -1.2], hr: 0.6, reach: 2.6, label: { zh: '吉里太太', en: 'Madame Giry' }, dur: 7, lines: () => {
+          G.seen('giry');
+          if (G.flag('hurt') && !G.flag('giryHelped')) { G.flag('giryHelped', true); }
+          const q = G.quest('giry');
+          if (q === 'done') return ['giry3'];
+          if (q === 1) return G.has('girynote') ? ['giry2'] : ['giry3'];
+          return [G.flag('hurt') ? 'giryHurt' : 'giry1', 'giry2'];
+        }, onLine: (ctx, i) => { if (i >= 2 && G.quest('giry') !== 'done' && !G.has('girynote') && G.quest('giry') !== 1) { if (G.quest('giry') === undefined) G.quest('giry', 0); G.quest('giry', 1); G.give('girynote'); } } });
+      }
+      // the Persian, in his astrakhan cap, by the galleries
+      if (N >= 2 || G.flag('metPersian')) {
+        persian = npc('persian'); persian.position.set(5.0, 0, -1.6); scene.add(persian);
+        talk(S, { id: 'persian', at: [5.0, 1.3, -1.6], hr: 0.6, reach: 2.6, label: { zh: '戴羔皮帽的人', en: 'A man in an astrakhan cap' }, dur: 7, lines: () => {
+          G.seen('persian'); if (G.quest('persian') === undefined) G.quest('persian', 0);
+          return G.s.letters.length >= 8 ? ['persian3'] : ['persian1', 'persian2'];
+        } });
+      }
+      // programme seller; the banister; a mask stall
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 0.5), new THREE.MeshStandardMaterial({ color: 0x2a140c, roughness: 0.6 })); stand.position.set(4.6, 0.45, 6.2); scene.add(stand);
+      const pile = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.32), new THREE.MeshStandardMaterial({ color: 0x6a1a14, roughness: 0.7 })); pile.position.set(4.6, 0.94, 6.2); scene.add(pile);
+      item(S, { id: 'progs', at: [4.6, 1.05, 6.2], hr: 0.35, gs: 0.14, reach: 2.2, label: { zh: '卖节目单的小摊', en: 'The programme seller' }, verb: { zh: '买一份', en: 'Buy one' }, card: 'programme', use: (ctx) => { S.sayNow('prog', 5); ctx.audio.sfx('match', { v: 0.15 }); } });
+      const rail = new THREE.Vector3(W0 / 2 - 0.12, 0, Z0);
+      item(S, { id: 'slide', at: [rail.x, 1.4, Z0 - 1.6], hr: 0.4, reach: 3, label: { zh: '大理石扶手', en: 'The marble banister' }, verb: { zh: '滑下去', en: 'Slide down' }, use: (ctx, it) => { it.done = false; slideT = S.t; Pl.locked = true; S.sayNow('slide', 5); ctx.audio.sfx('whoosh', { dur: 2.4, v: 0.3 }); S.later(3, () => { Pl.locked = false; Pl.shot(null); }); } });
+      const mstall = new THREE.Group(); mstall.position.set(-4.6, 0, 6.0); scene.add(mstall);
+      const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 0.5), new THREE.MeshStandardMaterial({ color: 0x1a0c08, roughness: 0.6 })); tbl.position.y = 0.42; mstall.add(tbl);
+      [0xf2ede4, 0xd8b46a, 0x9a1810].forEach((c, i) => { const m = halfMask(); m.scale.setScalar(0.5); m.position.set(-0.35 + i * 0.35, 1.0, 0.1); m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color?.setHex(c); } }); mstall.add(m); });
+      item(S, { id: 'mstall', at: [-4.6, 1.1, 6.0], hr: 0.45, reach: 2.4, label: { zh: '面具摊', en: 'A mask stall' }, verb: { zh: '挑一张', en: 'Choose one' }, once: true, when: () => !G.flag('mask'), use: (ctx) => pickMask(ctx) });
+      S.slideRail = rail;
+    }
     item(S, { id: 'rd', at: [0.8, LY + 2.4, LZ + 0.4], hr: 0.8, reach: 99, card: 'reddeath', when: () => S.rdT > 0 });
     item(S, { id: 'poe', at: [-1.2, LY + 1.6, LZ + 0.4], hr: 0.5, reach: 99, card: 'poe', when: () => S.rdT > 0 && S.t - S.rdT > 6 });
     S.enter = (ctx) => {
+      if (roam) { ctx.audio.stopMusic(2); ctx.audio.amb('crowd', { gain: 0.15 }); S.say('r1', 6); S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 和人说说话 · 想去别处就打开地图', en: 'Look around, talk to people — open the map to go elsewhere' })); return; }
       ctx.audio.music('waltz', { gain: 0.85, verb: 0.3, restart: true }); ctx.audio.amb('crowd', { gain: 0.5 });
+      if (!G.flag('mask')) S.later(2.5, (ctx) => { S.sayNow('maskQ', 3); pickMask(ctx); });
       S.say('l1', 7); S.say('l2', 7);
       S.later(5, (ctx) => ctx.game.objective({ zh: '在舞会里走走 · 拖动转身 · 点击面具', en: 'Walk among the dancers — drag to turn, click the masks' }));
       S.later(16, (ctx) => { if (S.rdT < 0) { ctx.game.objective({ zh: '走到大楼梯下', en: 'Walk to the foot of the Grand Staircase' }); S.goal = new THREE.Vector3(0, 0, -2.4); } });
-      S.later(40, (ctx) => arrive(ctx));
     };
-    zone(S, [0, 0, -2.4], 2.2, (ctx) => arrive(ctx));
+    if (!roam) zone(S, [0, 0, -2.4], 2.2, (ctx) => arrive(ctx));
     function arrive(ctx) {
       if (S.rdT > 0) return; S.rdT = S.t; S.goal = null; ctx.audio.stopMusic(0.2); ctx.audio.amb(null); ctx.audio.boom(ctx.audio.now, 1);
       ctx.audio.music('danse', { gain: 0.9, verb: 0.35, loop: false, xfade: 0.2 });
       ctx.game.objective(null); Pl.shot({ look: [0, LY + 1.8, LZ], speed: 1.3, fov: 40 });
-      S.later(3, (ctx) => S.sayNow('rd', 7)); S.later(10, (ctx) => S.sayNow('rd2', 6));
+      S.later(3, (ctx) => S.sayNow(G.flag('unmask') === 'take' ? 'rdYou' : 'rd', 7)); S.later(10, (ctx) => S.sayNow('rd2', 6));
       S.later(15, async (ctx) => {
         const r = await ctx.game.choice({ title: { zh: '红死神转身走上楼梯，消失在黑暗里。', en: 'Red Death turns, climbs the stairs, and vanishes into the dark.' }, options: [
           { id: 'follow', label: { zh: '跟上去', en: 'Follow him' }, note: { zh: '上楼', en: 'Up the stairs' } },
           { id: 'stay', label: { zh: '留在灯下', en: 'Stay in the light' }, note: { zh: '守着克里斯汀', en: 'Stay close to Christine' } }] });
-        ctx.game.flag('redDeath', r); ctx.game.favor(r === 'follow' ? 1 : 0); Pl.shot(null);
+        ctx.game.flag('redDeath', r); Pl.shot(null);
+        if (r === 'follow') { G.flag('knowsRoute', true); if (G.quest('persian') === undefined) G.quest('persian', 0); } else G.rel('C', -1);
         if (r === 'follow') { S.sayNow('follow', 6); ctx.game.objective({ zh: '走上大楼梯，跟上他', en: 'Climb the Grand Staircase after him' }); S.goal = new THREE.Vector3(0, 0, -9); S.climb = true; S.later(25, (ctx) => { if (S.once('up')) ctx.next(); }); }
         else { S.sayNow('stay', 6); S.later(7, (ctx) => ctx.next()); }
       });
@@ -147,6 +191,7 @@ export default {
       redSpot.intensity = r >= 0 ? 400 * smooth(0, 1.5, r) : 0; redBeam.material.uniforms.uK.value = r >= 0 ? 0.25 * smooth(0, 1.5, r) : 0;
       lights.forEach((l) => { l.intensity = 14 * (1 - freeze * 0.85); l.color.setRGB(1, lerp(0.77, 0.25, freeze), lerp(0.53, 0.18, freeze)); });
       Pl.update(dt, ctx.keys); S.tickKit(dt, ctx); tickZones(S, ctx);
+      if (slideT >= 0 && S.slideRail) { const k = smooth(0, 2.6, t - slideT), x = S.slideRail.x - 0.35; Pl.shot({ pos: [x, lerp(LY + 1.4, 1.5, k), lerp(LZ + 1, Z0 + 1.2, k)], look: [x - 0.3, lerp(LY * 0.6, 0.8, k), lerp(Z0 + 4, Z0 + 9, k)], speed: 6, fov: 56 }); if (k >= 1) slideT = -1; }
       S.dof = { focus: r >= 0 ? camera.position.distanceTo(rd.position) : 5, aper: 0.18 };
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 0.95, sat: lerp(1.05, 0.7, freeze), vig: 0.6 + freeze * 0.15, grain: 0.04, old: 0, tint: [1, lerp(0.95, 0.82, freeze), lerp(0.88, 0.8, freeze)], flash: [0, 0, 0], ca: 1, bloom: 0.8, bloomR: 0.6, bloomT: 0.85 });

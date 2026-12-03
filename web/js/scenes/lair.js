@@ -5,6 +5,7 @@ import { stone } from '../fx/surfaces.js';
 import { actor, loadGLB } from '../fx/actor.js';
 import { explorer, item, floorPlane, zone, tickZones } from '../game/kit.js';
 import { candelabrum } from './lake.js';
+import { TOUCH } from '../platform.js';
 
 // The lair. Play the organ; then do what Christine does — take the mask.
 export function lairSet(scene, o = {}) {
@@ -37,12 +38,14 @@ export default {
     scene.fog = new THREE.FogExp2(0x050302, 0.05);
     const camera = new THREE.PerspectiveCamera(44, ctx.aspect, 0.05, 80);
     const S = { scene, camera, hotspots: [] };
+    const roam = ctx.visit?.mode === 'roam', G = ctx.game;
     const { org, fl, lights } = lairSet(scene);
     const P = explorer(S, camera, { pos: [0.3, 0, 5.5], yaw: 0, eye: 1.62, speed: 2.0, bounds: [{ rect: [-4.2, -4.6, 4.4, 6.5] }] });
     floorPlane(S, 30, 30, 0, 0, 0);
     // the Phantom at his organ; Christine; the mannequin in a wedding dress
     const ph = actor('phantom_organ', { dis: 1, rim: 0x3a2410 }); ph.position.set(0.4, 0, -4.15); ph.rotation.y = Math.PI; scene.add(ph);
     const chr = actor('christine_robe_reach', { dis: 1, rim: 0x201810 }); chr.position.set(2.1, 0, -1.6); chr.rotation.y = -2.2; scene.add(chr);
+    if (roam) { ph.visible = false; chr.visible = false; }
     const man = actor('christine_veil_clasp', { dis: 0, tone: 'wax' }); man.position.set(-3.1, 0, -2.6); man.rotation.y = 0.9; scene.add(man);
     const score = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.01, 0.3), new THREE.MeshStandardMaterial({ color: 0xd8c8a0, roughness: 0.9 })); score.position.set(0.6, 1.42, -4.95); score.rotation.x = -0.25 - Math.PI / 2 + Math.PI / 2; scene.add(score);
     const key = new THREE.SpotLight(0xffd0a0, 22, 9, 0.45, 0.6, 1.5); key.position.set(2.2, 3.4, -1.2); key.target.position.set(0.4, 1.4, -4.1); scene.add(key, key.target);
@@ -53,17 +56,40 @@ export default {
     const held = new Map(); let notes = 0;
     const play = (ctx, m, dur) => { notes++; const v = ctx.audio.organ(m, ctx.audio.now, dur ?? 30, 0.22, ctx.audio.sfxBus, { verb: 1.1 }); ctx.audio.organ(m - 12, ctx.audio.now, dur ?? 30, 0.14, ctx.audio.sfxBus, { verb: 1.1 }); const k = Math.round(((m - 38) / 30) * org.userData.n); org.userData.pulse(k, 1); org.userData.pulse(k + 1, 0.7); return v; };
     item(S, { id: 'organ', at: [-0.9, 1.25, -4.4], hr: 0.6, reach: 2.2, label: { zh: '管风琴', en: 'The organ' }, verb: { zh: '坐下来弹', en: 'Sit and play' }, use: (ctx) => sit(ctx) });
-    item(S, { id: 'score', at: [0.6, 1.5, -4.95], hr: 0.25, reach: 2.6, letter: 'l5', once: true, label: { zh: '琴上的乐谱', en: 'The score on the organ' } });
+    item(S, { id: 'score', at: [0.6, 1.5, -4.95], hr: 0.25, reach: 2.6, letter: 'l5', once: true, when: () => !roam || !G.s.letters.includes('l5'), label: { zh: '琴上的乐谱', en: 'The score on the organ' } });
+    if (roam) {
+      // a mirror under a cloth; and, with all three pages, the music-box tune on the organ
+      const mir = new THREE.Group(); mir.position.set(3.4, 0, -3.6); mir.rotation.y = -0.9; scene.add(mir);
+      const glassM = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 1, roughness: 0.08 })); glassM.position.y = 1.1; mir.add(glassM);
+      const frameM = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.94, 0.05), gold({ rough: 0.4 })); frameM.position.set(0, 1.1, -0.03); mir.add(frameM);
+      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 2.05, 8, 12), new THREE.MeshStandardMaterial({ color: 0x3a1010, roughness: 0.95, side: THREE.DoubleSide })); cloth.position.set(0, 1.1, 0.04); mir.add(cloth);
+      { const p = cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9 + p.getY(i) * 2) * 0.025); cloth.geometry.computeVertexNormals(); }
+      item(S, { id: 'mirror', at: [3.4, 1.3, -3.6], hr: 0.5, reach: 2.4, label: { zh: '盖着布的镜子', en: 'A mirror under a cloth' }, verb: { zh: '掀开', en: 'Uncover it' }, once: true, use: (ctx) => { S.tween(1.6, (k) => { cloth.position.y = 1.1 - k * 1.05; cloth.rotation.x = k * 1.2; cloth.material.opacity = 1; }); S.later(1.4, () => S.sayNow('mirror', 6)); ctx.audio.sfx('cloth'); } });
+      item(S, { id: 'tune', at: [-0.9, 1.75, -4.6], hr: 0.4, reach: 2.4, quest: true, label: { zh: '三页乐谱', en: 'Three pages of music' }, verb: { zh: '在管风琴上弹出来', en: 'Play them on the organ' }, once: true, when: () => G.pages() >= 3 && G.quest('score') !== 'done',
+        use: (ctx) => { S.sayNow('tune', 6); ctx.audio.music('musicbox', { gain: 0.9, verb: 0.6, restart: true }); for (let i = 0; i < 6; i++) S.later(i * 1.2, () => { const c = PROG[i % 4]; for (const m of c) play(ctx, m, 1.6); });
+          S.later(9, () => { S.sayNow('tuneDone', 8); G.quest('score', 'done'); G.rel('E', 1); }); } });
+    }
     item(S, { id: 'donjuan', at: [1.3, 1.6, -5.0], hr: 0.25, reach: 2.6, card: 'donjuan', gs: 0.14 });
     item(S, { id: 'mannequin', at: [-3.1, 1.3, -2.6], hr: 0.6, reach: 2.6, card: 'mannequin' });
     item(S, { id: 'costume', at: [0.9, 1.0, -3.9], hr: 0.5, reach: 3, card: 'phcostume' });
     item(S, { id: 'mask', at: [0.38, 1.72, -3.95], hr: 0.22, reach: 2.4, card: 'mask', when: () => !S.unmasked });
+    // touch screens: on-screen organ keys
+    const tk = document.getElementById('tkeys');
+    if (TOUCH && tk) {
+      tk.innerHTML = '';
+      KEYS.slice(0, 9).split('').forEach((k, i) => { const b = document.createElement('button'); b.textContent = 'CDEFGABCD'[i];
+        b.addEventListener('pointerdown', (e) => { e.stopPropagation(); b.classList.add('on'); S.onKey?.(ctx, { key: k, repeat: false }); });
+        const up = (e) => { e.stopPropagation(); b.classList.remove('on'); S.onKeyUp?.(ctx, { key: k }); };
+        b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); tk.appendChild(b); });
+    }
+    S.exit = () => document.body.classList.remove('organ');
     const sit = (ctx) => {
+      document.body.classList.add('organ');
       S.seated = true; S.captureKeys = true; P.locked = true; ctx.keys.clear(); S.seatedStand = stand;
       P.shot({ pos: [-0.9, 1.45, -3.35], look: [-0.9, 1.6, -6.2], speed: 2.2, fov: 50 });
-      ctx.game.objective({ zh: '按键盘 A–L / Q–P 弹奏 · Esc 或点击别处起身', en: 'Play with A–L and Q–P · Esc or click to stand' });
+      ctx.game.objective(TOUCH ? { zh: '点下方琴键弹奏 · 点“返回”起身', en: 'Tap the keys below · Back to stand' } : { zh: '按键盘 A–L / Q–P 弹奏 · Esc 或点击别处起身', en: 'Play with A–L and Q–P · Esc or click to stand' });
     };
-    const stand = (ctx) => { S.seatedStand = null; S.seated = false; S.captureKeys = false; P.locked = false; P.shot(null); ctx.game.objective(S.unmaskAsked ? null : OBJ.look); };
+    const stand = (ctx) => { document.body.classList.remove('organ'); S.seatedStand = null; S.seated = false; S.captureKeys = false; P.locked = false; P.shot(null); ctx.game.objective(S.unmaskAsked || roam ? null : OBJ.look); };
     S.onKey = (ctx, e) => {
       if (!S.seated || e.repeat) return; const k = e.key.toLowerCase(); let i = KEYS.indexOf(k), m = null;
       if (i >= 0) m = SCALE[i]; else { i = KEYS2.indexOf(k); if (i >= 0) m = SCALE[i] + 12; }
@@ -76,7 +102,7 @@ export default {
       return false;
     };
     // walking up to him brings the question
-    zone(S, [0.4, 0, -3.3], 1.5, (ctx) => ask(ctx));
+    if (!roam) zone(S, [0.4, 0, -3.3], 1.5, (ctx) => ask(ctx));
     async function ask(ctx) {
       if (S.unmaskAsked) return; S.unmaskAsked = true; S.goal = null; ctx.game.objective(null); if (S.seated) stand(ctx);
       P.locked = true; P.shot({ look: [0.38, 1.7, -4.0], speed: 1.6, fov: 34 });
@@ -84,7 +110,7 @@ export default {
       const r = await ctx.game.choice({ title: { zh: '他背对着你，沉浸在音乐里。面具就在眼前。', en: 'His back is to you, lost in the music. The mask is within reach.' }, options: [
         { id: 'take', label: { zh: '摘下他的面具', en: 'Take off his mask' }, note: { zh: '你想知道', en: 'You need to know' } },
         { id: 'leave', label: { zh: '不碰它', en: 'Leave it' }, note: { zh: '让他弹完', en: 'Let him finish playing' } }] });
-      ctx.game.flag('unmask', r); ctx.game.favor(r === 'leave' ? 1 : -1);
+      ctx.game.flag('unmask', r); ctx.game.rel('E', r === 'leave' ? 1 : -2);
       if (r === 'take') unmask(ctx); else spare(ctx);
     }
     const fly = { v: new THREE.Vector3(), r: new THREE.Vector3() };
@@ -99,15 +125,16 @@ export default {
     }
     function spare(ctx) {
       S.spared = S.t; P.shot(null); P.locked = false;
-      S.sayNow('spare', 7); S.say('spare2', 6);
+      S.sayNow('spare', 7); S.say('spare2', 6); S.say('pass', 7);
       ctx.audio.music('toccata', { gain: 0.7, verb: 0.5, restart: true, offset: 0 });
-      S.later(14, (ctx) => ctx.next());
+      ctx.game.flag('passage', true);
+      S.later(20, (ctx) => ctx.next());
     }
     S.enter = (ctx) => {
       ctx.audio.music('drone', { gain: 0.7 }); ctx.audio.amb('candles');
+      if (roam) { S.say('r1', 6); S.later(3, (ctx) => ctx.game.objective({ zh: '他不在。四处看看 · 想去别处就打开地图', en: 'He is out. Look around — open the map to go elsewhere' })); return; }
       S.say('l1', 6.5);
       S.later(3, (ctx) => { ctx.game.objective(OBJ.look); S.goal = new THREE.Vector3(0.4, 0, -2.9); });
-      S.later(50, (ctx) => ask(ctx));
     };
     S.update = (dt, ctx) => {
       const t = S.t, u = S.unmasked ? t - S.unmasked : -1;

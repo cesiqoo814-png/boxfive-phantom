@@ -5,7 +5,8 @@ import { lake } from '../fx/water.js';
 import { stone } from '../fx/surfaces.js';
 import { gondola } from '../fx/props.js';
 import { actor } from '../fx/actor.js';
-import { explorer, item } from '../game/kit.js';
+import { explorer, item, talk } from '../game/kit.js';
+import { npc } from '../fx/npc.js';
 
 // The underground lake. The boat crosses; candelabra rise from the water.
 export function candelabrum() {
@@ -84,17 +85,59 @@ export default {
     const D = dust(1500, new THREE.Box3(new THREE.Vector3(-5, 0.2, -70), new THREE.Vector3(5, 6, 8)), { size: 22, base: 0.06, color: 0xd8c8b0 }); scene.add(D);
     const hemi = new THREE.HemisphereLight(0x1a2430, 0x000000, 0.06); scene.add(hemi);
 
-    const S = { scene, camera, hotspots: [] };
+    const S = { scene, camera, hotspots: [], ride: 0 };
+    const mode = ctx.visit?.mode || 'event', G = ctx.game, N = ctx.visit?.night || 1, roam = mode === 'roam', n5 = !roam && N === 5;
+    if (roam || n5) { ph.visible = false; chr.visible = false; pole.visible = false; }
+    if (roam) S.ride = 22;
     const Pl = explorer(S, camera, { pos: [0.5, 0, 6], yaw: Math.PI * 0, eye: 1.25, speed: 0, limits: { pitch: [-0.6, 0.6] } });
     S.floor = []; // you are in the boat: look around, click the water
     item(S, { id: 'cistern', at: [-3.4, 1.0, -6], hr: 0.5, reach: 99, card: 'cistern', when: () => S.t > 6 });
     item(S, { id: 'trap', at: [3.2, 0.9, -24], hr: 0.5, reach: 99, card: 'candelabra', when: () => S.t > 14 });
-    item(S, { id: 'bottle', at: bottle.position.clone().add(new THREE.Vector3(0, 0.15, 0)), hr: 0.35, reach: 99, letter: 'l4', once: true, label: { zh: '漂着的瓶子', en: 'A floating bottle' }, use: () => { bottle.visible = false; } });
+    item(S, { id: 'bottle', at: bottle.position.clone().add(new THREE.Vector3(0, 0.15, 0)), hr: 0.35, reach: 99, letter: 'l4', once: true, when: () => !G.s.letters.includes('l4') || it4, label: { zh: '漂着的瓶子', en: 'A floating bottle' }, use: () => { bottle.visible = false; } });
+    const it4 = false; if (G.s.letters.includes('l4')) bottle.visible = false;
+    // free visit: the boat waits mid-lake; a rat-catcher on the ledge; César on the far shore
+    let rat = null, horse = null;
+    if (roam) {
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 30), sm); ledge.position.set(-4.6, 0.15, -14); scene.add(ledge);
+      const ledge2 = ledge.clone(); ledge2.position.set(4.6, 0.15, -20); scene.add(ledge2);
+      rat = npc('ratcatcher'); rat.position.set(-4.5, 0.3, -10); scene.add(rat);
+      const ratL = new THREE.PointLight(0xffa850, 3, 6, 1.6); rat.add(ratL); ratL.position.set(0.5, 1.2, 0);
+      talk(S, { id: 'rat', at: [-4.5, 1.3, -10], hr: 0.7, reach: 99, label: { zh: '提灯的人', en: 'A man with a lantern' }, lines: ['rat'], dur: 8, onLine: () => G.seen('ratcatcher') });
+      item(S, { id: 'coin', at: [1.2, 0.2, 0.5], hr: 0.4, reach: 99, label: { zh: '口袋里的硬币', en: 'A coin in your pocket' }, verb: { zh: '扔进湖里', en: 'Toss it in' }, once: true, use: (ctx) => { water.userData.ripple(1.2, 0.5, S.t, 1.6); ctx.audio.sfx('splash'); S.later(2.5, () => S.sayNow('coin', 6)); G.flag('coin', true); } });
+      if (G.quest('cesar') !== undefined && G.quest('cesar') !== 'done') {
+        horse = npc('horse'); horse.position.set(4.6, 0.3, -16); scene.add(horse);
+        item(S, { id: 'cesar', at: [4.6, 1.3, -16], hr: 1.0, reach: 99, quest: true, label: { zh: '岸边的白马', en: 'A white horse on the shore' }, verb: { zh: '走过去', en: 'Go to him' }, once: true, use: async (ctx) => {
+          S.sayNow('cesar', 5); G.seen('cesar'); await new Promise((r) => setTimeout(r, 1800));
+          const r = await G.choice({ title: { zh: '塞萨尔抬起头看着你。', en: 'César lifts his head and looks at you.' }, options: [
+            { id: 'back', label: { zh: '牵它回马厩', en: 'Lead him back to the stables' }, note: { zh: '物归原主', en: 'Return him' } },
+            { id: 'stay', label: { zh: '让它留在这里', en: 'Leave him here' }, note: { zh: '有人需要它', en: 'Someone needs him' } }] });
+          G.quest('cesar', 'done');
+          if (r === 'back') { G.rel('R', 1); S.sayNow('cesarBack', 6); S.tween(3, (k) => horse.userData.dis(k)); } else { G.rel('E', 1); S.sayNow('cesarStay', 6); }
+        } });
+      }
+    }
     S.enter = (ctx) => {
-      ctx.audio.music('barcarolle', { gain: 0.85, verb: 0.35 }); ctx.audio.amb('lake', { gain: 0.45 });
+      ctx.audio.amb('lake', { gain: 0.45 });
+      if (roam) { ctx.audio.stopMusic(2); S.say('r1', 5); S.later(3, (ctx) => ctx.game.objective({ zh: '点击水面 · 看看岸边 · 想去别处就打开地图', en: 'Click the water, look along the shore — open the map to go elsewhere' })); return; }
+      ctx.audio.music('barcarolle', { gain: 0.85, verb: 0.35 });
+      if (n5) { S.say('n5a', 6); S.say('n5b', 6); return; }
       S.say('l1', 6.5); S.say('l2', 8); S.say('l3', 6);
       S.later(8, (ctx) => ctx.game.objective({ zh: '点击水面，唤起烛台', en: 'Click the water to raise the candles' }));
     };
+    // the siren (night one): a voice under the water
+    async function siren(ctx) {
+      S.pause = true; S.sayNow('siren', 5); G.objective(null);
+      await new Promise((r) => setTimeout(r, 2400));
+      const r = await G.choice({ title: { zh: '湖面下有人在唱歌。', en: 'Someone is singing under the water.' }, options: [
+        { id: 'go', label: { zh: '俯身去听', en: 'Lean over and listen' }, note: { zh: '那声音太美了', en: 'The voice is too beautiful' } },
+        { id: 'ears', label: { zh: '捂住耳朵', en: 'Cover your ears' }, note: { zh: '别回头', en: 'Do not look back' } }] });
+      G.flag('siren', r);
+      if (r === 'go') {
+        S.sayNow('sirenGo', 4); S.drown = S.t; ctx.audio.sfx('splash'); ctx.audio.sfx('whoosh', { dur: 2, v: 0.4 });
+        S.later(4.2, () => { S.sayNow('sirenSaved', 7); G.flag('metPersian', true); G.seen('siren'); if (G.quest('persian') === undefined) G.quest('persian', 0); });
+        S.later(9, () => { S.pause = false; });
+      } else { S.sayNow('sirenNo', 5); S.later(3, () => { S.pause = false; }); }
+    }
     S.onUp = (ctx, e, click) => {
       if (!click) return false;
       const h = ctx.pick(camera, [water]); if (!h) return false;
@@ -106,7 +149,10 @@ export default {
     const look = new THREE.Vector3();
     S.update = (dt, ctx) => {
       const t = S.t, P = ctx.pointer;
-      const bz = 3 - t * 1.05; boat.position.set(Math.sin(t * 0.12) * 0.5, Math.sin(t * 1.1) * 0.025, Math.max(bz, -58));
+      if (!roam && !S.pause) S.ride += dt;
+      if (!roam && !n5 && N === 1 && S.ride > 19 && S.once('siren')) siren(ctx);
+      const R = roam ? 22 + Math.sin(t * 0.05) * 1.2 : S.ride;
+      const bz = 3 - R * 1.05; boat.position.set(Math.sin(t * 0.12) * 0.5, Math.sin(t * 1.1) * 0.025, Math.max(bz, -58));
       boat.rotation.z = Math.sin(t * 0.9) * 0.012; boat.rotation.y = Math.sin(t * 0.12 + 1) * 0.06;
       if (Math.random() < dt * 0.6) water.userData.ripple(boat.position.x + rnd(-0.6, 0.6), boat.position.z + 2.2, t, 0.5);
       // candelabra: rise when the boat comes within reach
@@ -127,16 +173,18 @@ export default {
       pos.needsUpdate = true; fl.userData.lit.needsUpdate = true; cb.instanceMatrix.needsUpdate = true;
       lit.sort((a, b) => Math.abs(a.z - boat.position.z) - Math.abs(b.z - boat.position.z));
       lights.forEach((l, i) => { const c = lit[i]; if (c) { l.position.set(c.x, c.m.position.y + 0.4, c.z); l.intensity = 5 * fl.userData.lit.array[c.base]; } else l.intensity = 0; });
-      port.position.y = lerp(0, 6.5, smooth(48, 56, t));
+      port.position.y = lerp(0, 6.5, smooth(48, 56, R));
       ph.userData.dis(1 - smooth(1, 5, t)); chr.userData.dis(1 - smooth(2, 6, t));
+      if (rat) rat.position.z = -10 - Math.sin(t * 0.06) * 6;
       // you ride a second little boat, trailing theirs
       Pl.pos.set(boat.position.x + 1.6 + Math.sin(t * 0.08) * 0.8, 0, boat.position.z + 5.2);
       if (t < 1) { Pl.face(boat.position.clone().add(new THREE.Vector3(0, 1.2, -1)), 0.5); Pl.yaw = Pl.lookYaw; }
       Pl.update(dt, ctx.keys); S.tickKit(dt, ctx);
-      if (t > 50 && S.once('arrive')) { S.sayNow('arrive', 4); ctx.game.objective(null); S.later(4, (ctx) => ctx.next()); }
+      if (!roam && R > 50 && S.once('arrive')) { S.sayNow(n5 ? 'n5b' : 'arrive', 4); ctx.game.objective(null); S.later(4, (ctx) => ctx.next()); }
+      const dr = S.drown ? smooth(S.drown, S.drown + 0.8, t) * (1 - smooth(S.drown + 3.6, S.drown + 5, t)) : 0;
       S.dof = { focus: camera.position.distanceTo(boat.position) - 0.5, aper: 0.3 };
       tick(scene, t, dt);
-      Object.assign(ctx.grade, { exposure: 1.25, sat: 0.95, vig: 0.72, grain: 0.05, old: 0, tint: [0.92, 0.95, 1.0], flash: [0, 0, 0], ca: 1, bloom: 0.9, bloomR: 0.65, bloomT: 0.75 });
+      Object.assign(ctx.grade, { exposure: 1.25 * (1 - dr * 0.85), sat: 0.95 - dr * 0.6, vig: 0.72, grain: 0.05, old: 0, tint: [0.92, 0.95, 1.0], flash: [0, 0, 0], ca: 1, bloom: 0.9, bloomR: 0.65, bloomT: 0.75 });
     };
     return S;
   },

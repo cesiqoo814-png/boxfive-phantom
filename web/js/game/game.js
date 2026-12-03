@@ -44,6 +44,7 @@ export class Game {
   }
   questsDone() { return Object.keys(QUESTS).filter((k) => this.s.quests[k] === 'done').length; }
   pages() { return ['page1', 'page2', 'page3'].filter((p) => this.has(p)).length; }
+  page(id) { if (this.has(id)) return; this.give(id); if (this.s.quests.score === undefined) this.quest('score', 0); else this.toast(fmt(QUESTS.score.steps[0], this.pages()), 2600, 'quest'); if (this.pages() >= 3) this.quest('score', 1); }
   get night() { return this.s.night; }
   t(o) { return this.ctx.ui.t(o); }
 
@@ -176,7 +177,8 @@ export class Game {
     if (this.s.flags.oldRaoul && id !== 'box') extra.push({ zh: '1911 年，拍卖会上那位坐轮椅的老先生，把八音盒带回了家。', en: 'In 1911 the old man in the wheelchair took the music box home.' });
     if (this.has('musicbox') && id !== 'ghost') extra.push({ zh: '你买下的那只八音盒，至今还会在半夜自己响起来。', en: 'The music box you bought still plays by itself at midnight.' });
     const box = this.endEl.querySelector('.ge');
-    const office = XHS ? `<div class="tr"><i>${this.t(T.ui.boxOffice)}</i><b>agent.space</b></div>` : `<a class="tr" href="https://agent.space/" target="_blank" rel="noopener"><i>${this.t(T.ui.boxOffice)}</i><b>agent.space</b></a>`;
+    // the box-office stub comes from the page's own playbill (the 小红书 build ships it without a link)
+    const pbTr = document.querySelector('#playbill .tr'); const office = pbTr ? pbTr.outerHTML : '';
     box.innerHTML = `<div class="k">${this.t(T.ui.endingK)} · ${E.num}</div><h3>${this.t(E.title)}</h3><div class="d">${this.t(E.text)}</div>${extra.map((x) => `<div class="d2">${this.t(x)}</div>`).join('')}
       <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}">${T.endings[k].num}</span>`).join('')}<em>${this.t(T.ui.endingsFound)} ${this.s.endings.length} / ${all.length}</em></div>
       <div class="ticket">

@@ -487,3 +487,7 @@ body.compact .gjour .gj { padding-top: 40px; }
 /* in rotated mode the 小红书 capsule sits at the app's top-left: keep the brand mark clear of it */
 body.rot.xhs .mark { margin-left: 70px; }
 body.xhs:not(.rot) #top nav { margin-right: 96px; }
+/* subtitles stay readable over bright floors and figures */
+#sub { text-shadow: 0 0 14px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.9); }
+#sub::before { content: ''; position: absolute; top: -18px; right: -60px; bottom: -18px; left: -60px; z-index: -1; background: radial-gradient(ellipse at center, rgba(4,3,2,.62) 0%, rgba(4,3,2,.35) 45%, rgba(4,3,2,0) 72%); pointer-events: none; }
+#where { text-shadow: 0 0 10px #000, 0 0 3px #000; }

@@ -1,6 +1,13 @@
 // Web Audio engine: sample cues (public-domain recordings) + synthesized organ, music box, pads and SFX.
 // Licensed tracks can replace any cue: put files in audio/ and list them in audio/override.json {"cueName": "file.mp3"}.
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// XHS offline build (tools/xhs): audio ships as base64 chunk scripts audio/<file stem>.js that fill window.PHO_AUDIO[<stem>];
+// each chunk is injected the first time its cue is needed. The web build never defines PHO_AUDIO and keeps using fetch().
+const packed = (url) => {
+  const P = window.PHO_AUDIO, key = url.replace(/^.*\//, '').replace(/\.\w+$/, '');
+  return (P[key] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'audio/' + key + '.js'; s.onload = () => { s.remove(); ok(); }; s.onerror = no; document.head.appendChild(s); }))
+    .then(() => { const b = atob(P[key]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; });
+};
 
 export class Audio {
   constructor() {
@@ -23,6 +30,7 @@ export class Audio {
     this.hall = ac.createConvolver(); this.hall.buffer = this.ir(6.5, 2.8);
     this.hallG = ac.createGain(); this.hallG.gain.value = 0.7; this.hall.connect(this.hallG).connect(this.master);
     this.ready = true;
+    if (window.PHO_AUDIO_MANIFEST) { this.tracks = { ...window.PHO_AUDIO_MANIFEST }; this.tracksLoaded = true; for (const f of this.pending.splice(0)) f(); return; }
     fetch('audio/manifest.json').then((r) => r.ok ? r.json() : {}).catch(() => ({}))
       .then((m) => fetch('audio/override.json').then((r) => r.ok ? r.json() : {}).catch(() => ({})).then((o) => {
         this.tracks = { ...m, ...o }; this.tracksLoaded = true;
@@ -41,7 +49,7 @@ export class Audio {
     return b;
   }
   async buf(url) {
-    if (!this.buffers.has(url)) this.buffers.set(url, fetch(url).then((r) => r.arrayBuffer()).then((a) => this.ac.decodeAudioData(a)).catch(() => null));
+    if (!this.buffers.has(url)) this.buffers.set(url, (window.PHO_AUDIO ? packed(url) : fetch(url).then((r) => r.arrayBuffer())).then((a) => this.ac.decodeAudioData(a)).catch(() => null));
     return this.buffers.get(url);
   }
   // ---------- music cues ----------
@@ -57,6 +65,7 @@ export class Audio {
     const vol = o.gain ?? (t?.gain ?? 0.8);
     g.gain.setTargetAtTime(vol, this.now, (o.fadeIn ?? 1.5) / 3);
     if (t) {
+      if (window.PHO_AUDIO) for (const k of Object.values(this.tracks)) { const u = 'audio/' + (k.file || k); if (u !== 'audio/' + (t.file || t)) this.buffers.delete(u); }
       this.buf('audio/' + (t.file || t)).then((b) => {
         if (!b || this.cur !== cur) return;
         const s = this.ac.createBufferSource(); s.buffer = b; s.loop = o.loop ?? t.loop ?? true;

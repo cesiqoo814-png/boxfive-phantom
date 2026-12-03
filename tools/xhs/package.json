@@ -1,0 +1,16 @@
+{
+  "name": "phantom-xhs-build",
+  "private": true,
+  "type": "module",
+  "description": "Packaging pipeline: web/ -> dist-xhs/boxfive-xhs.zip (Xiaohongshu mini-tool)",
+  "scripts": { "build": "node build.mjs", "smoke": "node smoke.mjs" },
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^0.25.0",
+    "acorn": "^8.14.0",
+    "sharp": "^0.35.0"
+  }
+}
