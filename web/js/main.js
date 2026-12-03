@@ -5,7 +5,7 @@ import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { SCENES, BY_ID } from './scenes/index.js';
 import { Game } from './game/game.js';
-import { VP, TIER, TOUCH, XHS, keepAwake } from './platform.js';
+import { VP, TIER, TOUCH, XHS, keepAwake, watchHostWindow } from './platform.js';
 
 const Q = new URLSearchParams(location.search);
 VP.update();
@@ -304,6 +304,7 @@ function resize() {
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 250));
 resize();
+watchHostWindow(resize);
 // pause when hidden; drop the GL work if the context is lost
 let hidden = false;
 document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden) audio.ac?.suspend?.(); else { audio.ac?.resume?.(); last = performance.now(); } keepAwake(!hidden); });

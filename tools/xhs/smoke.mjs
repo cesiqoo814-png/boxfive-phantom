@@ -80,7 +80,7 @@ console.log('\n[audio chunks]');
 {
   const keys = fs.existsSync(path.join(PKG, 'audio')) ? fs.readdirSync(path.join(PKG, 'audio')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)) : [];
   seen.length = 0; const errs = []; const page = await browser.newPage(); watch(page, 'audio', errs);
-  await page.goto(BASE + '/style.css'); // any same-origin document: the chunks only need `window`
+  await page.goto(BASE + '/?scene=0'); // Exercise the same document and offline assets the player opens.
   const rows = await page.evaluate(async (keys) => {
     const ac = new (window.AudioContext || window.webkitAudioContext)(); const out = [];
     for (const k of keys) {
@@ -115,10 +115,10 @@ console.log('\n[engine: cues + sfx from chunks, GLB through loadGLB]');
     const out = { cues: {}, files: {}, tracks: Object.keys(a.tracks || {}), manifest: !!window.PHO_AUDIO_MANIFEST };
     for (const c of cues) {
       a.music(c, { xfade: 0.1 }); const t = a.tracks[c]; const url = 'audio/' + (t.file || t);
-      await new Promise((r) => setTimeout(r, 120)); const b = a.buffers.get(url) && await a.buffers.get(url);
+      const b = await a.buf(url);
       out.cues[c] = b ? { dur: b.duration, ch: b.numberOfChannels, playing: !!a.cur && a.cur.name === c && a.cur.nodes.length > 0 } : null; a.stopMusic(0.1);
     }
-    for (const f of files) { a.sample(f, { v: 0.0 }); await new Promise((r) => setTimeout(r, 60)); const b = a.buffers.get('audio/' + f + '.m4a') && await a.buffers.get('audio/' + f + '.m4a'); out.files[f] = b ? b.duration : null; }
+    for (const f of files) { a.sample(f, { v: 0.0 }); const b = await a.buf('audio/' + f + '.m4a'); out.files[f] = b ? b.duration : null; }
     out.cached = [...a.buffers.keys()].length;
     return out;
   }, { cues: Object.keys(report.cues || {}), files: report.audio.filter((x) => x.kind !== 'music').map((x) => x.key) });

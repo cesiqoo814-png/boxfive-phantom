@@ -42,7 +42,7 @@ const ZIP = path.join(OUT, 'boxfive-xhs.zip');
 const CACHE = path.join(OUT, 'cache');
 
 const FFMPEG = process.env.FFMPEG || path.join(os.homedir(), '.local/bin/ffmpeg');
-const SKILL = path.join(os.homedir(), '.claude/skills/minitool-zip-builder');
+const SKILL = process.env.MINITOOL_SKILL_DIR || path.join(os.homedir(), '.claude/skills/minitool-zip-builder');
 const AUDIT = path.join(SKILL, 'scripts/audit_artifact.py');
 const NOTO_SRC = process.env.NOTO_SERIF_SC || path.join(os.homedir(), '.local/share/media-tools/fonts/NotoSerifSC.ttf');
 
@@ -56,7 +56,7 @@ const TUNE = {
   sfx: { kbps: 32 },                           // sfx_* are one-shots, kept whole
   rate: 32000,                                 // encode rate; decodeAudioData resamples to the context rate
   // per-file overrides keyed by file stem: { start, dur, xfade, kbps, fade }
-  files: {},
+  files: { toccata: { dur: null }, jewel: { dur: null }, danse: { dur: null } },
   audioBudget: 4.5 * MiB,
   glbBudget: 450 * KiB, glbNormalBits: 10,
   glb: { dustsheet: { budget: 400 * KiB, normalBits: 8 } },
@@ -114,7 +114,7 @@ try {
   const r = await esbuild.build({
     entryPoints: [path.join(WEB, 'js/main.js')], bundle: true, format: 'iife', target: ['es2017', 'chrome61'], platform: 'browser',
     minify: true, charset: 'utf8', legalComments: 'none', sourcemap: false, write: false, plugins: [resolvePlugin], logLevel: 'warning',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"production"', AbortController: 'window.PHO_ABORT_CONTROLLER' },
   });
   appJs = r.outputFiles[0].text;
 } catch (e) { console.error('\nesbuild failed (is the game source mid-edit?):\n' + (e.errors || []).map((x) => `  ${x.location?.file}:${x.location?.line}  ${x.text}`).join('\n')); process.exit(1); }
@@ -311,12 +311,17 @@ log(imgRows.length ? imgRows.map(([r, a, b]) => `  ${r}  ${fmt(a)} -> ${fmt(b)}`
 step('6/8 index.html + env.js');
 const BOOT_CSS = '#xhs-boot{position:absolute;left:0;right:0;bottom:calc(var(--vh,1vh)*11);text-align:center;z-index:60;pointer-events:none;font:12px/1.7 Georgia,"Songti SC",serif;letter-spacing:.34em;color:rgba(216,180,106,.85);padding-left:.34em}#xhs-boot ~ * #enter{visibility:hidden}';
 let html = html0;
+html = html.replace(/<html\b/i, '<html data-xhs');
 html = html.replace(/<script\b[^>]*type=["']importmap["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
 html = html.replace(/<script\b[^>]*type=["']module["'][^>]*>\s*<\/script>\s*/gi, '');
 html = html.replace(/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>\s*/gi, ''); // any other inline script
 html = html.replace(/\s+on[a-z]+=("[^"]*"|'[^']*')/gi, '');
 html = html.replace(/<meta\b[^>]*property=["']og:[^>]*>\s*/gi, '').replace(/<meta\b[^>]*name=["']twitter:[^>]*>\s*/gi, '');
 html = html.replace(/<link\b[^>]*rel=["'](?:icon|shortcut icon|apple-touch-icon|manifest)["'][^>]*>\s*/gi, '');
+if (fs.existsSync(path.join(WEB, 'favicon.svg'))) {
+  write('favicon.svg', fs.readFileSync(path.join(WEB, 'favicon.svg')));
+  html = html.replace('</head>', '<link rel="icon" href="./favicon.svg">\n</head>');
+}
 html = html.replace(/<a\b([^>]*)>/gi, (m0, a) => /href=["']https?:/i.test(a) ? '<a' + a.replace(/\s+(href|target|rel)=("[^"]*"|'[^']*')/gi, '') + '>' : m0); // external links: inert in the container
 html = html.replace(/<meta\b[^>]*name=["']viewport["'][^>]*>/i, '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">');
 html = html.replace(/href=(["'])(?:\.\/)?style\.css\1/i, 'href="./style.css"');
@@ -335,6 +340,19 @@ if (!/<canvas/i.test(html)) warn('index.html has no <canvas>');
 const manifestJson = JSON.stringify(manifestOut);
 const envJs = `window.PHO_PLATFORM='xhs';window.PHO_AUDIO=window.PHO_AUDIO||{};window.PHO_GLB=window.PHO_GLB||{};window.PHO_AUDIO_MANIFEST=${manifestJson};
 (function(){
+  // Chrome 61 predates Promise.finally. Audio loading uses it to release cache entries.
+  if(!Promise.prototype.finally)Object.defineProperty(Promise.prototype,'finally',{configurable:true,writable:true,value:function(done){
+    if(typeof done!=='function')return this.then(done,done);
+    var C=this.constructor;
+    return this.then(function(value){return C.resolve(done()).then(function(){return value;});},
+      function(error){return C.resolve(done()).then(function(){throw error;});});
+  }});
+  // Three's GLB parser creates a controller even for embedded, fully offline buffers.
+  function PackedAbortController(){this.signal=document.createDocumentFragment();this.signal.aborted=false;}
+  PackedAbortController.prototype.abort=function(reason){
+    var s=this.signal;if(s.aborted)return;s.aborted=true;s.reason=reason;s.dispatchEvent(new Event('abort'));
+  };
+  window.PHO_ABORT_CONTROLLER=window.AbortController||PackedAbortController;
   var t0=Date.now();
   function boot(){return document.getElementById('xhs-boot');}
   function note(s){var n=boot();if(n)n.textContent=s;}
