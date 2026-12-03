@@ -320,6 +320,12 @@ html = html.replace(/<link\b[^>]*rel=["'](?:icon|shortcut icon|apple-touch-icon|
 html = html.replace(/<a\b([^>]*)>/gi, (m0, a) => /href=["']https?:/i.test(a) ? '<a' + a.replace(/\s+(href|target|rel)=("[^"]*"|'[^']*')/gi, '') + '>' : m0); // external links: inert in the container
 html = html.replace(/<meta\b[^>]*name=["']viewport["'][^>]*>/i, '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">');
 html = html.replace(/href=(["'])(?:\.\/)?style\.css\1/i, 'href="./style.css"');
+// fonts: start fetching at once (not when text first needs them), so the first screen can wait for them and never swap
+html = html.replace(/<link\b[^>]*rel=["']preload["'][^>]*as=["']font["'][^>]*>\s*/gi, ''); // the web build's own font preloads (other file names)
+{ const fontFiles = (cssShip.match(/url\(\.\/fonts\/[^)]+\.woff2\)/g) || []).map((u) => u.slice(4, -1));
+  const pre = [...new Set(fontFiles)].map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('\n');
+  html = html.replace(/<link\b[^>]*href="\.\/style\.css"[^>]*>/i, (m) => pre + '\n' + m); }
+cssShip = cssShip.replace(/font-display:swap/g, 'font-display:block');
 html = html.replace('</head>', `<style>${BOOT_CSS}</style>\n<script src="./env.js"></script>\n<script defer src="./app.js"></script>\n</head>`);
 // static first screen: the gate (title) is shown by CSS only when body[data-scene=gate], which JS normally sets -> set it statically; the Enter button stays hidden while the boot note exists
 // the boot note lives inside #app so it is rotated with everything else on a portrait phone (even before JS runs)

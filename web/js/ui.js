@@ -33,7 +33,12 @@ export class UI {
     this.card.addEventListener('click', (e) => { if (e.target === this.card || e.target.closest('.x')) this.closeCard(); });
     this.nextBtn.addEventListener('click', () => this.onNext?.());
     this.fill();
-    try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]); } catch {}
+    // load every face the first screens use (fonts.ready alone resolves early when nothing visible needs them yet), then reveal the title
+    try {
+      const F = document.fonts, want = ['500 24px NotoSerifSC', '400 16px NotoSerifSC', '400 20px Cormorant', 'italic 400 20px Cormorant', '500 14px Cinzel'];
+      await Promise.race([Promise.all(want.map((f) => F.load(f, f.includes('Noto') ? '五号包厢歌剧魅影今晚为你留着入场' : 'The Phantom of the Opera'))).then(() => F.ready), new Promise((r) => setTimeout(r, 4000))]);
+    } catch (e) {}
+    document.documentElement.classList.add('fonts');
   }
   t(o) { // bilingual object -> html according to lang
     if (o == null) return '';

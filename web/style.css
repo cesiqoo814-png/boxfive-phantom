@@ -748,3 +748,6 @@ body.chapon #where { opacity: 0; }
 body.compact #chapter { top: 44%; }
 /* an info card or letter always sits above whatever panel opened it (journal, ending, lists) */
 #card { z-index: 48; }
+/* the first screen fades in only once its fonts are ready (no flash of a fallback font, no swap) */
+html:not(.fonts) #gate .gwrap, html:not(.fonts) #top { opacity: 0; }
+#gate .gwrap, #top { transition: opacity .9s ease; }
