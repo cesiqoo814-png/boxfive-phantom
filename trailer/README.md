@@ -1,0 +1,41 @@
+# BOX FIVE trailer (16:9, 1:50) — work in progress
+
+A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v1 is in `page/trailer_v1.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v1.mp4`).
+
+## What is here
+
+| Path | What it is |
+| --- | --- |
+| `page/` | The review page for cut v1: the preview film, two voice options to audition, notes |
+| `cap/lib.mjs`, `cap/run.mjs` | Capture: Playwright opens the game with `?fixed`, a shim steps timers, rAF and CSS animations one frame at a time, PNG frames are piped to ffmpeg. `run.mjs <shots file> [ids]` records shots |
+| `cap/shots_a.mjs` … `shots_e.mjs` | The 30 shots in film order (camera scripts, cursor paths, the clicks on the game's real choice buttons) |
+| `cap/overlay.mjs`, `gfx/overlay.html` | The transparent overlay: subtitles, place captions, the thread along the bottom edge, the seven ending tickets, fades. All strings are read from `web/js/content*.js` |
+| `edit/build.mjs` | The edit list (clip order and exact frame counts) and the final assembly: clips → overlay → sound |
+| `tools/mix.py` | The sound mix: the Toccata cut to picture, the six voice-over cues with music ducking, a few effects |
+| `tools/onsets.py`, `tools/env.py`, `tools/f0.py` | Music analysis (onsets, loudness) and voice pitch checks |
+| `vo/` | The English voice-over lines in two voices (A is used in v1) and the script that made them (Qwen3-TTS: VoiceDesign → Base clone, each take checked with Whisper) |
+| `capture-hooks.patch` | Small capture-only hooks for `web/` (time scale, pixel budget, `S.cap` handles on each scene). Apply to a scratch copy with `git apply`; never merge them into the game |
+
+## To rebuild
+
+1. Apply `capture-hooks.patch` to a scratch copy of the repo and serve its `web/` folder on port 8797.
+2. `cd cap && node run.mjs shots_a.mjs` (then b, c, d, e) → clips in `out/`. Needs `playwright` in `cap/node_modules` and ffmpeg.
+3. `node overlay.mjs` → `out/overlay_0_3315.mov`; rename it `out/overlay.mov`.
+4. `python tools/mix.py A` → `audio/mix.wav` (needs numpy, scipy, soundfile, and the game's audio decoded to `audio/src/*.wav`).
+5. `node edit/build.mjs <name> [preview]`.
+
+The scripts use absolute paths under `/Users/rentamac/Documents/boxfive-trailer/`; change that root if you run them elsewhere.
+
+## Timing
+
+Video time = Toccata source time − 6.5 s from the pedal note on (source 12.5 s plays at 0:06.0). Before that: the first flourish (source 0–4.15 s), then 1.85 s of silence for the first voice-over line. Every cut in `edit/build.mjs` sits on a phrase or chord; the table of onsets is in the header comments of the shot files.
+
+## Open points
+
+- Nobody has listened to the mix yet: levels were set by meter only (voice about 12–19 dB above the music under it, −15 LUFS overall). Voice A or B is still to be chosen by ear.
+- The film ends on the organ's final chords. A music-box coda was discussed and is not in v1.
+
+## Credits to carry into the post
+
+- Music: J. S. Bach, Toccata in D minor BWV 565, played by Norbert Schenk, CC BY 4.0 (attribution required).
+- The voice-over is a synthetic voice.

@@ -1,0 +1,168 @@
+diff --git a/web/js/main.js b/web/js/main.js
+index fc0a3ce..5817a33 100644
+--- a/web/js/main.js
++++ b/web/js/main.js
+@@ -21,7 +21,7 @@ function fail() {
+ }
+ const LOW = TIER === 'low';
+ const DPR_MAX = +(Q.get('dpr') || (LOW ? 1.25 : 1.5));
+-const PIX_MAX = LOW ? 1.1e6 : 2.2e6;   // drawing-buffer pixel budget
++const PIX_MAX = +(Q.get('pix') || (LOW ? 1.1e6 : 2.2e6));   // drawing-buffer pixel budget
+ const fitDPR = (d) => Math.max(0.75, Math.min(d, Math.sqrt(PIX_MAX / Math.max(1, VP.w * VP.h))));
+ let DPR = fitDPR(Math.min(window.devicePixelRatio || 1, DPR_MAX));
+ let lowFx = LOW;
+@@ -333,7 +333,7 @@ function frame(now) {
+   requestAnimationFrame(frame);
+   if (hidden) return;
+   let dt = Math.min(0.05, (now - last) / 1000); last = now;
+-  if (Q.has('fixed')) dt = 1 / 60;
++  if (Q.has('fixed')) dt = (1 / 60) * (window.__ts ?? 1);
+   ctx.time += dt;
+   if (P.down) P.hold += dt;
+   const pf = ctx.aspect < 1 ? Math.min(1.55, 1 / Math.sqrt(ctx.aspect)) : 1; // portrait screens: widen the view
+@@ -351,7 +351,7 @@ function frame(now) {
+     ctx.game?.update(dt, curS, ctx);
+   }
+   P.dx = 0; P.dy = 0;
+-  applyGrade(dt);
++  applyGrade(dt / (Q.has('fixed') ? (window.__ts ?? 1) : 1));   // trailer capture: the grade follows video time even in slow motion
+   U.uTime.value = ctx.time;
+   if (prev) {
+     draw(prev, rtA); draw(curS, rtB);
+diff --git a/web/js/scenes/cell.js b/web/js/scenes/cell.js
+index e170f03..fa4fdec 100644
+--- a/web/js/scenes/cell.js
++++ b/web/js/scenes/cell.js
+@@ -90,6 +90,7 @@ export default {
+         else S.later(6, () => { S.sayNow('saved', 6); G.rel('R', 1); S.later(6, () => { P.locked = false; ctx.next(); }); });
+       }
+     }
++    S.cap = { raoul, decide, heat, tree, P };   // trailer capture only
+     S.enter = (ctx) => {
+       ctx.audio.music('drone', { gain: 0.7 }); ctx.audio.amb('candles');
+       S.say('l1', 7); S.say('l2', 6); S.say('l3', 7);
+diff --git a/web/js/scenes/fall.js b/web/js/scenes/fall.js
+index e6afd85..43720aa 100644
+--- a/web/js/scenes/fall.js
++++ b/web/js/scenes/fall.js
+@@ -26,6 +26,7 @@ export default {
+     const embers = glow(0xff7a30, 9, 0); embers.position.copy(land).add(new THREE.Vector3(0, -2.5, 0)); scene.add(embers);
+     const D = dust(2500, new THREE.Box3(new THREE.Vector3(-9, 0.5, -4), new THREE.Vector3(9, 15, 22)), { size: 40, base: 0.02 }); scene.add(D);
+     const S = { scene, camera, hotspots: [], fell: -1 };
++    S.cap = { ch, A, hang, land, puffs, shards, embers, lights, wash };   // trailer capture only
+     const Pl = explorer(S, camera, { pos: [0, 0, 19], yaw: 0, eye: 1.62, speed: 3.2, bounds: [{ rect: [-1.0, 3.2, 1.0, 19.5] }, { rect: [-8, 2.3, 8, 3.4] }, { rect: [-8.2, 2.3, -6.6, 19.8] }, { rect: [6.6, 2.3, 8.2, 19.8] }, { rect: [-8.2, 18.4, 8.2, 19.8] }] });
+     floorPlane(S, 30, 30, 0, 12, 0); Pl.lookPitch = Pl.pitch = 0.72;
+     item(S, { id: 'gch', at: hang.clone().add(new THREE.Vector3(2.8, -2.2, 0)), hr: 1.2, reach: 99, card: 'garnierchandelier', when: () => S.fell < 0 });
+@@ -106,6 +107,7 @@ export default {
+         puffs.forEach((p, i) => { p.material.uniforms.uA.value = h > 0 ? 0.35 * smooth(0, 1.5, h) * (1 - smooth(4, 10, h)) : 0; p.scale.setScalar(1 + Math.max(0, h) * 0.4); p.position.y += h > 0 ? dt * 0.3 : 0; });
+         embers.material.opacity = h > 0 ? 0.5 * Math.exp(-h * 0.3) : 0;
+       }
++      if (window.__fx) { house *= window.__fx.house ?? 1; lit = window.__fx.litAbs ?? lit; }   // trailer capture only
+       ch.setLit(lit, t); A.setHouse(house); lights.forEach((l) => (l.intensity = 16 * house)); wash.intensity = 60 * house;
+       // the classic shot: follow it down, hold on the crash, then hand the view back facing the stage
+       // a fixed vantage halfway down the left aisle, raised above the seat backs, whatever route you ran:
+diff --git a/web/js/scenes/finale.js b/web/js/scenes/finale.js
+index 70d8ae3..ad5aa40 100644
+--- a/web/js/scenes/finale.js
++++ b/web/js/scenes/finale.js
+@@ -48,6 +48,7 @@ export default {
+       use: (ctx) => { S.sayNow('tune', 6); ctx.audio.music('musicbox', { gain: 0.9, verb: 0.6, restart: true }); S.later(6, () => { G.quest('score', 'done'); G.rel('E', 1); }); } });
+     item(S, { id: 'urns', at: [3.4, 2.6, -5], hr: 0.5, reach: 99, card: 'urns' });
+     item(S, { id: 'ending', at: seatTop.clone().add(new THREE.Vector3(0.6, 0.4, 0)), hr: 0.4, reach: 99, card: 'ending', when: () => S.ended });
++    S.cap = { ph, chr, raoul, decide, P, port, throne };   // trailer capture only
+     zone(S, [0.4, 0, -0.6], 1.8, (ctx) => decide(ctx));
+     S.enter = (ctx) => {
+       ctx.audio.music('drone', { gain: 0.6 }); ctx.audio.amb('candles');
+diff --git a/web/js/scenes/lair.js b/web/js/scenes/lair.js
+index 01d2c73..9daa4b7 100644
+--- a/web/js/scenes/lair.js
++++ b/web/js/scenes/lair.js
+@@ -130,6 +130,7 @@ export default {
+       ctx.game.flag('passage', true);
+       S.afterLines((ctx) => ctx.next(), 1.2);
+     }
++    S.cap = { ph, chr, org, mask, ask, unmask, spare, P, fl, man, key, red };   // trailer capture only
+     S.enter = (ctx) => {
+       ctx.audio.music('drone', { gain: 0.7 }); ctx.audio.amb('candles');
+       if (roam) { S.say('r1', 6); S.later(3, (ctx) => ctx.game.objective({ zh: '他不在。四处看看 · 想去别处就打开地图', en: 'He is out. Look around — open the map to go elsewhere' })); return; }
+diff --git a/web/js/scenes/lake.js b/web/js/scenes/lake.js
+index 0021f90..c86660d 100644
+--- a/web/js/scenes/lake.js
++++ b/web/js/scenes/lake.js
+@@ -116,6 +116,7 @@ export default {
+         } });
+       }
+     }
++    S.cap = { boat, cands, water, ph, chr, port, lantern };   // trailer capture only
+     S.enter = (ctx) => {
+       ctx.audio.amb('lake', { gain: 0.45 });
+       if (roam) { ctx.audio.stopMusic(2); S.say('r1', 5); S.later(3, (ctx) => ctx.game.objective({ zh: '点击水面 · 看看岸边 · 想去别处就打开地图', en: 'Click the water, look along the shore — open the map to go elsewhere' })); return; }
+diff --git a/web/js/scenes/masquerade.js b/web/js/scenes/masquerade.js
+index 4e8ed21..f6be41c 100644
+--- a/web/js/scenes/masquerade.js
++++ b/web/js/scenes/masquerade.js
+@@ -170,6 +170,7 @@ export default {
+       ctx.game.seen('persian'); if (ctx.game.quest('persian') === undefined) ctx.game.quest('persian', 0);
+       S.say('persTop4', 5); S.afterLines((ctx) => ctx.next());
+     }
++    S.cap = { rd, crowd, masks, arrive, LY, LZ, redSpot, lights, per };   // trailer capture only
+     S.onUp = (ctx, e, click) => {
+       if (!click) return false;
+       const h = ctx.pick(camera, masks); if (h) { let m = h.object; while (m.parent && !masks.includes(m)) m = m.parent; m.userData.flip = S.t; ctx.audio.sfx('glass', { n: 6, spread: 0.3 }); return true; }
+diff --git a/web/js/scenes/mirror.js b/web/js/scenes/mirror.js
+index 088a94c..e84f1e2 100644
+--- a/web/js/scenes/mirror.js
++++ b/web/js/scenes/mirror.js
+@@ -157,6 +157,7 @@ export default {
+       ctx.game.objective({ zh: '穿过镜子：一直往前走', en: 'Step through the mirror — walk straight ahead' }); S.goal = new THREE.Vector3(0, 0, 0.1);
+     }
+     const lastP = new THREE.Vector2(9, 9);
++    S.cap = { paint, glass, glassMat, ph, choose, wg, wipeTex };   // trailer capture only
+     S.update = (dt, ctx) => {
+       const t = S.t, P = ctx.pointer, Pl = S.player;
+       // wipe with the pointer (hover or drag)
+@@ -172,7 +173,7 @@ export default {
+       if (ctx.Q.get('ph') === 'open' && S.opened < 0 && t > 4) cover = 999;
+       const frac = cover / (16 * 28);
+       const behindLit = roam ? 0 : smooth(5, 9, t);
+-      if (!roam && S.opened < 0 && !S.asked && frac > 0.22) { S.asked = true; S.wiped = t; ctx.game.objective(null); S.goal = null; S.later(2.5, choose); }
++      if (!roam && S.opened < 0 && !S.asked && frac > 0.22 && !window.__noask) { S.asked = true; S.wiped = t; ctx.game.objective(null); S.goal = null; S.later(2.5, choose); }
+       const op = S.opened > 0 ? smooth(S.opened, S.opened + 3, t) : 0;
+       glassMat.uniforms.uBehind.value = behindLit; glassMat.uniforms.uOpen.value = op; glassMat.uniforms.uTime.value = t;
+       ph.userData.dis(1 - smooth(5, 9, t));
+diff --git a/web/js/scenes/prologue.js b/web/js/scenes/prologue.js
+index 92847a6..fa98ded 100644
+--- a/web/js/scenes/prologue.js
++++ b/web/js/scenes/prologue.js
+@@ -154,6 +154,7 @@ export default {
+       if (ctx.Q.get('ph') === 'r') S.later(0.5, restore);
+     };
+     zone(S, [0, 0, 3.2], 1.6, () => S.say('stage', 6));
++    S.cap = { CH, A, restore, sheet, P };   // trailer capture only
+     const flyCurve = new THREE.CubicBezierCurve3(restPos, new THREE.Vector3(1.2, 10.5, -3), new THREE.Vector3(1.0, 15.5, 5), hangPos);
+     S.update = (dt, ctx) => {
+       const t = S.t;
+diff --git a/web/js/scenes/roof.js b/web/js/scenes/roof.js
+index 5bb0338..87d9b06 100644
+--- a/web/js/scenes/roof.js
++++ b/web/js/scenes/roof.js
+@@ -127,6 +127,7 @@ export default {
+       S.sayNow(r === 'stay' ? 'stayed' : 'left', 6); Pl.shot(null); Pl.locked = false;
+       ctx.game.objective({ zh: '雪地里有一枝玫瑰：点击拾起', en: 'There is a rose in the snow — click to pick it up' }); S.goal = roseHit.position.clone();
+     }
++    S.cap = { ph, raoul, apollo, apex, blow, sn };   // trailer capture only
+     S.enter = (ctx) => {
+       if (roam) { ctx.audio.stopMusic(2); ctx.audio.amb('windrec', { gain: 0.6 }); S.say('r1', 6); S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 想去别处就打开地图', en: 'Look around — open the map to go elsewhere' })); return; }
+       ctx.audio.music('roof', { gain: 0.8, verb: 0.4 }); ctx.audio.amb('windrec', { gain: 0.6 });
+diff --git a/web/js/scenes/thinkofme.js b/web/js/scenes/thinkofme.js
+index 43c12b2..a61cb54 100644
+--- a/web/js/scenes/thinkofme.js
++++ b/web/js/scenes/thinkofme.js
+@@ -113,6 +113,7 @@ export default {
+       ctx.audio.sfx('applause', { dur: 7, v: 0.45 }); S.sayNow('l4', 6); ctx.game.objective(null);
+       S.later(7, (ctx) => { S.sayNow('backstage', 4); }); S.later(9, (ctx) => ctx.next());
+     }
++    S.cap = { box, tan, seat, chair, chr, decide, P, A, ch, fs, head, chairTop, boxLamp };   // trailer capture only
+     S.enter = (ctx) => {
+       if (roam) {
+         ctx.audio.stopMusic(2); ctx.audio.amb('crowd', { gain: N >= 3 ? 0.05 : 0.12 });

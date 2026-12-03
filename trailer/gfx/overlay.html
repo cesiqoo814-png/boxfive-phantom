@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond.ttf) format('truetype'); font-weight: 300 700; }
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond-Italic.ttf) format('truetype'); font-weight: 300 700; font-style: italic; }
+@font-face { font-family: 'Cinzel'; src: url(../game/web/fonts/Cinzel.ttf) format('truetype'); font-weight: 400 900; }
+@font-face { font-family: 'NotoSerifSC'; src: url(../game/web/fonts/NotoSerifSC-sub.woff2) format('woff2'); font-weight: 200 900; }
+:root { --gold: #d8b46a; --gold2: #a9813f; --cream: #f1e7d0; --zh: 'NotoSerifSC', 'Songti SC', serif; --en: 'Cormorant', Georgia, serif; --cap: 'Cinzel', serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: var(--cream); font-family: var(--en); -webkit-font-smoothing: antialiased; }
+#blk { position: absolute; inset: 0; background: #000; opacity: 0; }
+/* subtitles: same faces and colours as the game's own #sub */
+#sub { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); width: 1640px; text-align: center; opacity: 0; }
+#sub::before { content: ''; position: absolute; inset: -34px -120px; z-index: -1; background: radial-gradient(ellipse at center, rgba(4,3,2,.66) 0%, rgba(4,3,2,.38) 45%, rgba(4,3,2,0) 72%); }
+#sub .zh { font-family: var(--zh); font-size: 50px; letter-spacing: .14em; line-height: 1.5; color: var(--cream); text-shadow: 0 0 14px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.9); }
+#sub .en { font-style: italic; font-size: 43px; line-height: 1.35; color: rgba(236, 214, 170, .92); margin-top: 6px; text-shadow: 0 0 12px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.9); }
+#sub.vo .zh::before, #sub.vo .zh::after { content: ''; }
+/* place captions: the game's chapter-card hierarchy, small, top left */
+#cap { position: absolute; left: 92px; top: 76px; opacity: 0; text-shadow: 0 0 16px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.9); }
+#cap .n { font-family: var(--cap); font-size: 23px; text-transform: uppercase; letter-spacing: .42em; color: var(--gold); display: flex; align-items: baseline; gap: 18px; }
+#cap .n .zh { font-family: var(--zh); font-size: 26px; letter-spacing: .4em; }
+#cap .n i { display: inline-block; width: 46px; height: 1px; background: var(--gold); opacity: .7; transform: translateY(-7px); }
+#cap .w { margin-top: 16px; display: flex; align-items: baseline; gap: 22px; }
+#cap .w .zh { font-family: var(--zh); font-size: 44px; letter-spacing: .22em; font-weight: 500; color: var(--cream); }
+#cap .w .en { font-style: italic; font-size: 40px; color: rgba(241, 231, 208, .78); }
+/* the thread of fate along the bottom edge */
+#fate { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+/* seven endings */
+#tix { position: absolute; inset: 0; opacity: 0; }
+#tix .bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, #1a0d0a 0%, #090504 55%, #020101 100%); }
+.tk7 { position: absolute; width: 400px; height: 176px; margin: -88px 0 0 -200px; display: flex; align-items: stretch; background: linear-gradient(135deg, #e9dcc0, #d8c49c); color: #2a1a0c; border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.6); opacity: 0; }
+.tk7::before, .tk7::after { content: ''; position: absolute; right: 78px; width: 22px; height: 22px; border-radius: 50%; background: #0c0706; }
+.tk7::before { top: -11px; } .tk7::after { bottom: -11px; }
+.tk7 .tm { flex: 1; padding: 20px 24px 14px; border-right: 2px dashed rgba(42, 26, 12, .35); }
+.tk7 .th { display: flex; justify-content: space-between; font-family: var(--cap); font-size: 12px; letter-spacing: .3em; color: #6a4a24; border-bottom: 1px solid rgba(42, 26, 12, .25); padding-bottom: 9px; margin-bottom: 12px; }
+.tk7 .k { font-family: var(--cap); font-size: 14px; letter-spacing: .3em; color: #7a1a10; } .tk7 .k .zh { font-family: var(--zh); }
+.tk7 h3 { margin-top: 6px; font-weight: 600; } .tk7 h3 .zh { font-family: var(--zh); font-size: 31px; letter-spacing: .2em; display: block; color: #2a1a0c; } .tk7 h3 .en { font-style: italic; font-weight: 400; font-size: 21px; color: #6a4a24; display: block; margin-top: 1px; }
+.tk7.lock h3 .zh { color: rgba(42, 26, 12, .45); letter-spacing: .5em; }
+.tk7 .ts { width: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tk7 .ts i { font-style: normal; font-family: var(--cap); font-size: 10px; letter-spacing: .3em; writing-mode: vertical-rl; color: #6a4a24; }
+.tk7 .ts b { font-family: var(--cap); font-size: 30px; color: #7a1a10; margin-top: 8px; }
+.tk7 .fl { position: absolute; inset: 0; border-radius: 6px; background: #fff3d0; opacity: 0; }
+#found { position: absolute; left: 0; right: 0; top: 112px; text-align: center; opacity: 0; font-family: var(--cap); font-size: 20px; letter-spacing: .5em; color: var(--gold); }
+#found .zh { font-family: var(--zh); font-size: 24px; letter-spacing: .45em; margin-right: 22px; } #found b { font-family: var(--en); font-weight: 500; font-size: 40px; letter-spacing: .12em; margin: 0 26px; color: #f3d9a4; }
+</style>
+</head>
+<body>
+<div id="tix"><div class="bg"></div><div id="tks"></div><div id="found"></div></div>
+<svg id="fate" viewBox="0 0 1920 1080"></svg>
+<div id="cap"></div>
+<div id="sub"></div>
+<div id="blk"></div>
+<script>
+// Everything here is driven by one function: render(f), f = frame at 30 fps. D = data injected by overlay.mjs (strings taken from the game's own copy).
+const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - (1 - x) * (1 - x);
+const fade = (f, a, b, i = 9, o = 9) => cl((f - a) / i) * cl((b - f) / o);
+const $ = (s) => document.querySelector(s);
+let D = null, lastSub = -1, lastCap = -1;
+window.setup = (data) => {
+  D = data;
+  // tickets
+  const pos = D.fate.tix, rot = [-3.5, 1.5, 3, 2.5, -2, 2, -3];
+  $('#tks').innerHTML = D.endings.map((e, i) => `<div class="tk7${i ? ' lock' : ''}" style="left:${pos[i][0]}px;top:${pos[i][1]}px" data-r="${rot[i]}"><div class="tm"><div class="th"><span>BOX FIVE</span><span>LOGE Nº 5</span></div>
+    <div class="k"><span class="zh">${D.endingK.zh}</span> · ${e.num}</div><h3><span class="zh">${i ? '？？？' : e.zh}</span><span class="en">${i ? '' : e.en}</span></h3></div><div class="ts"><i>ADMIT ONE</i><b>${e.num}</b></div><div class="fl"></div></div>`).join('');
+  $('#found').innerHTML = `<span class="zh">${D.found.zh}</span><b>1 / 7</b>${D.found.en}`;
+};
+window.render = (f) => {
+  // black: in at the very start, out at the very end, and a breath between the explosion and the last night
+  let b = 0;
+  for (const [a, c, d, e] of D.black) { if (f >= a && f <= e) b = Math.max(b, f < c ? cl((f - a) / Math.max(1, c - a)) : f <= d ? 1 : 1 - cl((f - d) / Math.max(1, e - d))); }
+  $('#blk').style.opacity = b;
+  // subtitles
+  let si = -1, so = 0; D.subs.forEach((s, i) => { const o = fade(f, s.a, s.b, 8, 10); if (o > so) { so = o; si = i; } });
+  if (si !== lastSub && si >= 0) { lastSub = si; $('#sub').innerHTML = `<div class="zh">${D.subs[si].zh}</div><div class="en">${D.subs[si].en}</div>`; }
+  $('#sub').style.opacity = so; $('#sub').style.transform = `translateX(-50%) translateY(${(1 - so) * 10}px)`;
+  // captions
+  let ci = -1, co = 0; D.caps.forEach((c, i) => { const o = fade(f, c.a, c.b, 12, 14); if (o > co) { co = o; ci = i; } });
+  if (ci !== lastCap && ci >= 0) { lastCap = ci; const c = D.caps[ci]; $('#cap').innerHTML = (c.n ? `<div class="n"><span class="zh">${c.n.zh}</span><i></i><span>${c.n.en}</span></div>` : '') + (c.w ? `<div class="w"><span class="zh">${c.w.zh}</span><span class="en">${c.w.en}</span></div>` : ''); }
+  $('#cap').style.opacity = co; $('#cap').style.transform = `translateX(${(1 - co) * -14}px)`;
+  // the thread: grows with the film from the first choice; every choice leaves a knot and the stub of the road not taken; on the seven chords it opens into seven
+  const F = D.fate, y0 = 1046, x0 = 96, x1 = 1824; let svg = '';
+  if (f >= F.a && f < F.z) {
+    const X = (fr) => x0 + (x1 - x0) * cl((fr - F.a) / (F.fan - F.a)) * 0.5;       // the line reaches mid-screen by the endings beat
+    const al = fade(f, F.a, F.z, 20, 14), xn = X(Math.min(f, F.fan));
+    svg += `<g opacity="${al}"><path d="M${x0} ${y0} H${xn.toFixed(1)}" stroke="#d8b46a" stroke-width="2" fill="none" opacity=".7"/>`;
+    for (const n of F.nodes) { if (f < n.f) continue; const k = out(cl((f - n.f) / 14)), x = X(n.f), up = n.up ? -1 : 1;
+      svg += `<path d="M${x} ${y0} q${16 * k} 0 ${26 * k} ${up * 13 * k} h${34 * k}" stroke="#d8b46a" stroke-width="1.5" fill="none" opacity=".32"/><circle cx="${x}" cy="${y0}" r="${3 + 4 * k - 2.5 * cl((f - n.f - 8) / 12)}" fill="#ffe2a0"/><circle cx="${x}" cy="${y0}" r="${6 + 22 * k}" fill="none" stroke="#ffe2a0" stroke-width="1.5" opacity="${(1 - k) * 0.9}"/>`; }
+    if (f >= F.fan) { // seven threads up to the seven tickets
+      const xm = X(F.fan); svg += `<circle cx="${xm}" cy="${y0}" r="5" fill="#ffe2a0"/>`;
+      F.hits.forEach((h, i) => { if (f < h) return; const k = out(cl((f - h) / 10)), t = F.tix[i], tx = t[0], ty = t[1] + 106;
+        const ex = xm + (tx - xm) * k, ey = y0 + (ty - y0) * k; svg += `<path d="M${xm} ${y0} C${xm + (tx - xm) * 0.25} ${y0 - 40}, ${tx} ${y0 - 60}, ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#d8b46a" stroke-width="1.6" fill="none" opacity=".55"/>`; });
+    }
+    svg += '</g>';
+  }
+  $('#fate').innerHTML = svg;
+  // tickets
+  const T = D.tix, to = fade(f, T.a, T.b, 1, 1) > 0 ? 1 : 0; $('#tix').style.opacity = to;
+  if (to) { document.querySelectorAll('.tk7').forEach((e, i) => { const h = T.hits[i], k = cl((f - h) / 5), r = +e.dataset.r; e.style.opacity = f >= h ? 1 : 0; e.style.transform = `rotate(${r + (1 - out(k)) * 6}deg) scale(${1.12 * (1 + (1 - out(k)) * 0.35)})`; e.querySelector('.fl').style.opacity = f >= h ? Math.max(0, 0.85 - (f - h) / 7) : 0; });
+    $('#found').style.opacity = fade(f, T.hits[6] + 4, T.b + 30, 6, 1); }
+};
+</script>
+</body>
+</html>
