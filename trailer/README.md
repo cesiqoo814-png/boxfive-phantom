@@ -1,12 +1,13 @@
 # BOX FIVE trailer (16:9, 1:56) — work in progress
 
-A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v6 is in `v6/trailer_v6.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v6_1080p.mp4`).
+A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Final cut v7 is in `v7/trailer_v7.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v7_1080p.mp4`).
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
-| `v6/` | The review page for cut v6 |
+| `v7/` | The final cut's page |
+| `v6/` | The cut-v6 page |
 | `v5/` | The cut-v5 page (four earlier signature layouts) |
 | `v4/` | The cut-v4 page (two earlier brush-script signature tries) |
 | `options/` | The round-3 options page (three looks for the mechanic lines, three map-segment options, the ending with and without the coda) |
@@ -36,13 +37,15 @@ The scripts use absolute paths under `/Users/rentamac/Documents/boxfive-trailer/
 
 Video time = Toccata source time − 7.13 s from the pedal note on (source 12.5 s plays at 0:05.37). Before that: the first flourish (source 0–4.15 s), then 1.2 s of silence for the first voice-over line. (v1 used − 6.5 s; v2's opening is 19 frames shorter, and `overlay.mjs` / `mix.py` keep v1 times and shift them.) Every cut in `edit/build.mjs` sits on a phrase or chord; the table of onsets is in the header comments of the shot files.
 
+## The end signature
+
+Chosen: option D, lettering of 浪漫人类主编 generated on Chloe's Flowith canvas (GPT Image 2.6) from her three references; the picture is `gfx/gen/signature_D.png`. `cap/gen.mjs D` animates it (`gfx/gen.html`: a light wipe writes it in, the English a beat later, a gleam) → `out/genD.mp4`, copied to `out/signD.mp4` for the build (`SIGN=D`, the default). Earlier tries (`gfx/letter.html`, `gfx/title.html`, `gfx/sign.html`) were rejected.
+
 ## Open points
 
-- Nobody has listened to the mix yet: levels were set by meter only. v6 is quieter (−18.8 LUFS, peak −4.7 dB) with the highs above 4.5 kHz cut about 3.5 dB (in `edit/build.mjs`).
-- The music now ends on the great chord at Enter: it rings to source 113.99 s, then a short fade and a reverb tail (`tools/mix.py`, `SRC_END`).
-- The end signature is custom lettering of 浪漫人类主编 after the 梨花落 logotype (`gfx/letter.html`, `cap/letter.mjs` → `out/sign5.mp4`, `SIGN=5`): stroke skeletons from Make Me a Hanzi (`gfx/hz/medians.json`, Arphic Public License) redrawn as hairlines, four strokes redesigned as flourishes, written stroke by stroke; English line "I was created to create".
+- Nobody here has listened to the mix: v7 is at −18.8 LUFS, peak −4.9 dB, set by meter.
 
 ## Credits to carry into the post
 
 - Music: J. S. Bach, Toccata in D minor BWV 565, played by Norbert Schenk, CC BY 4.0 (attribution required).
-- The voice-over is a synthetic voice.
+- The voice-over is a synthetic voice, and the end-signature lettering is an AI-generated image.

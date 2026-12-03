@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'XiaoWei'; src: url(fonts/art/ZCOOLXiaoWei.ttf); }
+@font-face { font-family: 'WenKai'; src: url(fonts/art/LXGWWenKai-Light.ttf); }
+@font-face { font-family: 'Smiley'; src: url(fonts/art/SmileySans.ttf); }
+@font-face { font-family: 'Zhuque'; src: url(fonts/art/ZhuqueFangsong.ttf); }
+@font-face { font-family: 'NotoSerif'; src: url(fonts/art/NotoSerifSC-VF.ttf); font-weight: 200 900; }
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond-Italic.ttf) format('truetype'); font-weight: 300 700; font-style: italic; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+#w { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-58%); text-align: center; }
+#zh { display: inline-flex; font-size: var(--fs); font-weight: var(--fw, 400); letter-spacing: var(--ls); padding-left: var(--ls); line-height: 1.15; }
+#zh span { display: inline-block; color: transparent; background: linear-gradient(100deg, #b98a3a 0%, #e9c77c 30%, #fff3d6 var(--hl, -20%), #e9c77c calc(var(--hl, -20%) + 14%), #c99a4a 100%); background-size: 600% 100%; -webkit-background-clip: text; background-clip: text; }
+#en { margin-top: var(--gap, 26px); font-family: 'Cormorant'; font-style: italic; font-weight: 400; font-size: 36px; color: rgba(236, 214, 170, .86); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="w"><div id="zh"></div><div id="en">I was created to create</div></div>
+<script>
+const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - Math.pow(1 - x, 3);
+const OPT = {
+  1: { font: 'XiaoWei', fs: 150, ls: '.16em' },
+  2: { font: 'WenKai', fs: 150, ls: '.2em' },
+  3: { font: 'Smiley', fs: 178, ls: '.06em', gap: '18px' },
+  4: { font: 'Zhuque', fs: 160, ls: '.18em' },
+  5: { font: 'NotoSerif', fs: 140, ls: '.3em', fw: 200 },
+};
+let spans = [];
+window.setup = (o) => { const c = OPT[o], z = document.getElementById('zh'), r = document.documentElement.style;
+  z.style.fontFamily = `'${c.font}'`; r.setProperty('--fs', c.fs + 'px'); r.setProperty('--ls', c.ls); if (c.fw) r.setProperty('--fw', c.fw); if (c.gap) r.setProperty('--gap', c.gap);
+  z.innerHTML = [...'浪漫人类主编'].map((ch, i) => `<span style="background-position:${i * 20}% 0">${ch}</span>`).join(''); spans = [...z.children]; };
+// 0–40: the characters rise out of a soft blur one after another, the spacing closing in; 40–70: a light runs across the gold; 46–74: the subtitle settles in under them; 104–120: everything sinks back into the dark
+window.render = (f, N = 120) => {
+  spans.forEach((e, i) => { const k = cl((f - 3 - i * 5) / 22), o = out(k); e.style.opacity = io(k); e.style.filter = `blur(${(1 - o) * 12}px)`; e.style.transform = `translateY(${(1 - o) * 16}px) scale(${1.06 - 0.06 * o})`;
+    const hl = -20 + 160 * io(cl((f - 40 - i * 2.2) / 30)); e.style.setProperty('--hl', hl + '%'); });
+  const en = document.getElementById('en'), a = io(cl((f - 46) / 28)); en.style.opacity = a * 0.9; en.style.letterSpacing = (0.42 - 0.18 * a) + 'em'; en.style.filter = `blur(${(1 - a) * 4}px)`;
+  const w = document.getElementById('w'), end = cl((f - (N - 16)) / 14); w.style.opacity = 1 - io(end); w.style.filter = `blur(${end * 6}px) drop-shadow(0 0 24px rgba(216, 170, 90, ${0.18 * (1 - end)}))`;
+  w.style.transform = `translateY(-58%) scale(${1.02 - 0.02 * out(cl(f / 100))})`;
+};
+</script>
+</body>
+</html>

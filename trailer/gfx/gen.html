@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>* { margin: 0; padding: 0; } html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; } canvas { position: absolute; left: 0; top: 0; }</style>
+</head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// The generated lettering, animated: a soft wipe of light writes it in from left to right with a bright edge, the English line a beat later,
+// a second gleam passes across, then everything sinks back into the dark.
+const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - Math.pow(1 - x, 3);
+const C = document.getElementById('c'), X = C.getContext('2d');
+let IMG, GLO, MASK, W, H, dx, dy, s, box, split;
+window.setup = async (o) => {
+  const im = new Image(); im.src = o.src; await im.decode();
+  // fit: the text block about 1240 px wide, centred a little above the middle
+  const bw = (o.box[2] - o.box[0]) * im.width; s = Math.min(1240 / bw, 1080 * 0.9 / im.height); W = im.width * s; H = im.height * s;
+  const cx = (o.box[0] + o.box[2]) / 2 * W, cy = (o.box[1] + o.box[3]) / 2 * H; dx = 960 - cx; dy = 520 - cy;
+  box = [o.box[0] * W + dx, o.box[1] * H + dy, o.box[2] * W + dx, o.box[3] * H + dy]; split = o.split * H + dy;
+  // crush the background to true black so only the gold remains
+  const a = document.createElement('canvas'); a.width = W; a.height = H; const ax = a.getContext('2d'); ax.drawImage(im, 0, 0, W, H);
+  const d = ax.getImageData(0, 0, W, H), p = d.data, b = (o.bg || 0) + 0.03;
+  for (let i = 0; i < p.length; i += 4) { const l = (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]) / 255, k = cl((l - b) / (1 - b)) / Math.max(l, 1e-3); p[i] *= k; p[i + 1] *= k; p[i + 2] *= k; }
+  ax.putImageData(d, 0, 0); IMG = a;
+  // a brighter, warmer copy for the gleam
+  const g = document.createElement('canvas'); g.width = W; g.height = H; const gx = g.getContext('2d'); gx.filter = 'brightness(2.1) saturate(0.8) blur(1.5px)'; gx.drawImage(a, 0, 0); GLO = g;
+  MASK = document.createElement('canvas'); MASK.width = 1920; MASK.height = 1080;
+};
+// a left-to-right reveal: fully drawn behind the edge, feathered over F px
+function wipe(m, x0, x1, y0, y1, edge, F, alpha = 1) { const g = m.createLinearGradient(edge - F, 0, edge, 0); g.addColorStop(0, `rgba(255,255,255,${alpha})`); g.addColorStop(1, 'rgba(255,255,255,0)'); m.fillStyle = g; m.fillRect(x0, y0, x1 - x0, y1 - y0); }
+function band(m, x0, x1, y0, y1, edge, F, alpha) { const g = m.createLinearGradient(edge - F, 0, edge + F * 0.3, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, `rgba(255,255,255,${alpha})`); g.addColorStop(1, 'rgba(255,255,255,0)'); m.fillStyle = g; m.fillRect(x0, y0, x1 - x0, y1 - y0); }
+function layer(src, maskDraw, comp = 'source-over', alpha = 1) {
+  const m = MASK.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, 1920, 1080); maskDraw(m);
+  m.globalCompositeOperation = 'source-in'; m.drawImage(src, dx, dy); X.globalCompositeOperation = comp; X.globalAlpha = alpha; X.drawImage(MASK, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; }
+window.render = (f, N = 120) => {
+  X.setTransform(1, 0, 0, 1, 0, 0); X.fillStyle = '#000'; X.fillRect(0, 0, 1920, 1080);
+  const z = 1.035 - 0.035 * out(cl(f / 110)), end = cl((f - (N - 16)) / 14);
+  X.setTransform(z, 0, 0, z, 960 * (1 - z), 520 * (1 - z));
+  const L = box[0] - 60, R = box[2] + 60, F = 220;
+  const e1 = L + (R - L + F) * io(cl((f - 3) / 50));            // the Chinese, written in over 50 frames
+  const e2 = L + (R - L + F) * io(cl((f - 30) / 34));           // the English, a beat later
+  const top = (m, edge, fn, a) => fn(m, 0, 1920, 0, split, edge, F, a), bot = (m, edge, fn, a) => fn(m, 0, 1920, split, 1080, edge, F, a);
+  const fade = 1 - io(end);
+  layer(IMG, (m) => { top(m, e1, wipe, 1); bot(m, e2, wipe, 1); }, 'source-over', fade);
+  // the bright edge of the wipe, and a second gleam that crosses once it is all written
+  layer(GLO, (m) => { if (f < 58) top(m, e1, band, 0.85); if (f > 30 && f < 70) bot(m, e2, band, 0.6); }, 'lighter', fade);
+  const e3 = L - F + (R - L + 2 * F) * io(cl((f - 64) / 34)); if (f > 64 && f < 100) layer(GLO, (m) => { top(m, e3, band, 0.4); bot(m, e3, band, 0.3); }, 'lighter', fade);
+  if (end > 0) { X.setTransform(1, 0, 0, 1, 0, 0); X.filter = `blur(${end * 5}px)`; X.drawImage(C, 0, 0); X.filter = 'none'; }
+};
+</script></body></html>
