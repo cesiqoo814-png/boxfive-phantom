@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN" data-xhs>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#120f13">
+  <title>歌剧魅影开放世界 · 结局票根</title>
+  <style>
+    :root{color-scheme:dark;--ink:#120f13;--cream:#f1e7d0;--gold:#d8b46a;--zh:NotoSerifSC,"Songti SC","STSong",serif;--en:Cormorant,Georgia,serif;--cap:Cinzel,Georgia,serif}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#120f13;color:var(--cream)}body{font-family:var(--zh)}
+    #app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform:translateZ(0)}body.rot #app{transform-origin:0 0;transform:rotate(90deg)}
+    @media(orientation:portrait){html:not(.vp) #app{width:100vh;height:100vw;left:100vw;transform-origin:0 0;transform:rotate(90deg)}}
+    [hidden]{display:none!important}.desk{width:100%;height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(ellipse at top left,#41252a,transparent 58%),#151115}
+    .desk-inner{width:86%;max-width:940px;margin:auto;padding:28px 0}.desk h1{font:500 30px/1.3 var(--zh);letter-spacing:.1em;margin:0 0 18px}
+    .desk p{color:#d9b989;margin:2px 0 12px}.editions{display:flex;flex-wrap:wrap;gap:10px}.editions button{font:500 15px/1.45 var(--zh);color:#ead8ad;min-height:44px;padding:10px 16px;background:#231a1b;border:1px solid #785e4c;cursor:pointer;margin:3px 6px 3px 0}
+    .editions button:focus,.editions button:hover{border-color:#e0b66f;color:#fff6df}.editions b{font:14px var(--cap);color:#d3a35d;margin-right:8px}
+  </style>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main id="app">
+    <section id="demoDesk" class="desk" aria-labelledby="deskTitle"><div class="desk-inner">
+      <p>歌剧魅影开放世界</p>
+      <h1 id="deskTitle" tabindex="-1">五号包厢 · 结局票根</h1>
+      <div id="demoStatus" role="status">正在取票…</div>
+      <noscript>请打开 JavaScript 后重新进入。</noscript>
+      <div class="editions" id="demoEditions" hidden></div>
+    </div></section>
+  </main>
+</body>
+</html>

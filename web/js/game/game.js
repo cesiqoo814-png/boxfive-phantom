@@ -4,6 +4,7 @@ import { T } from '../content.js';
 import '../content2.js';
 import { LOC, NIGHTS, QUESTS, QUEST_DONE, ITEMS, REL, MAP_SVG, CHOICES, STORY_ITEMS } from './world.js';
 import { VP, store, vibrate, XHS, TOUCH } from '../platform.js';
+import { openTicketShare } from './ticket-share.js';
 
 // Game layer: five nights over a map of the opera house; three relationships; quests; seven endings.
 const SAVE = 'pho.save.v3';
@@ -221,9 +222,10 @@ export class Game {
         <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}${k === id ? ' cur' : ''}"><i>${T.endings[k].num}</i></span>`).join('')}</div>
         <div class="stats">${this.progress().map((p, n) => `<button data-k="${n}"><b>${p.n}<small>/${p.of}</small></b><span>${this.t(p.k)}</span><i style="width:${Math.round(100 * p.n / Math.max(1, p.of))}%"></i></button>`).join('')}</div>
         <div class="tease">${next ? `${this.t({ zh: '下一个结局的线索：', en: 'A clue to the next ending: ' })}<em>${this.t(T.endings[next].hint)}</em>` : this.t({ zh: '七个结局你都找到了。五号包厢永远为你留着。', en: 'All seven endings found. Box Five is yours for ever.' })}</div>
-        <div class="pbb"><button class="again primary">${this.t({ zh: '再来一轮', en: 'Play again' })}</button><button class="treeb">${this.t({ zh: '剧情树', en: 'Story tree' })}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button></div>
+        <div class="pbb"><button class="share-ticket primary">${this.t({ zh: '分享票根', en: 'Share ticket' })}</button><button class="again">${this.t({ zh: '再来一轮', en: 'Play again' })}</button><button class="treeb">${this.t({ zh: '剧情树', en: 'Story tree' })}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button></div>
       </div></div>`;
     box.querySelector('.tix').addEventListener('click', () => this.openStub(id));
+    box.querySelector('.share-ticket').addEventListener('click', () => openTicketShare(id, E));
     box.querySelectorAll('.stats button').forEach((b) => b.addEventListener('click', () => this.openDetail(+b.dataset.k)));
     box.querySelector('.again').addEventListener('click', () => { this.endedId = null; this.hideEnding(); this.restart(); });
     box.querySelector('.treeb').addEventListener('click', () => this.openTree(id));
@@ -236,6 +238,9 @@ export class Game {
     if (this.s.flags.oldRaoul && id !== 'box') extra.push({ zh: '1911 年，拍卖会上那位坐轮椅的老先生，把八音盒带回了家。', en: 'In 1911 the old man in the wheelchair took the music box home.' });
     if (this.has('musicbox') && id !== 'ghost') extra.push({ zh: '你买下的那只八音盒，至今还会在半夜自己响起来。', en: 'The music box you bought still plays by itself at midnight.' });
     this.showDetail(`<div class="stub"><div class="sk">ADMIT ONE · LOGE Nº 5 · ${this.t(T.ui.endingK)} ${E.num}</div><h3>${this.t(E.title)}</h3><div class="sd">${this.t(E.text)}</div>${extra.map((x) => `<div class="sx">${this.t(x)}</div>`).join('')}<div class="sf">${this.t({ zh: '今晚为你保留', en: 'Kept for you tonight' })}</div></div>`, 'stubbed');
+    const share = el('button', 'stub-share', this.t({ zh: '分享这张票根', en: 'Share this ticket' }));
+    share.addEventListener('click', () => openTicketShare(id, E));
+    this.detail.querySelector('.stub').appendChild(share);
   }
   // the six tiles: what you have, and a glimpse of what is still hidden
   openDetail(k) {

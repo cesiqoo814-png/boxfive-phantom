@@ -236,7 +236,8 @@ if (!glbRefs.length) log('  no .glb referenced');
 
 // ---------------------------------------------------------------- 4. fonts + css
 step('4/8 css + fonts');
-let css = fs.readFileSync(path.join(WEB, 'style.css'), 'utf8');
+let css = fs.readFileSync(path.join(WEB, 'style.css'), 'utf8')
+  .replace('@import "./ticket-share.css";', () => fs.readFileSync(path.join(WEB, 'ticket-share.css'), 'utf8'));
 const html0 = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
 // glyph census: text the game ships = the bundle (comments gone, utf8) + index.html + css, plus the raw sources as a safety net
 const isCJK = (c) => (c >= 0x2e80 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe4f) || (c >= 0xff00 && c <= 0xffef) || (c >= 0x20000 && c <= 0x2ffff);

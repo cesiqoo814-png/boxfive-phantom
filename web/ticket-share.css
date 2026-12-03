@@ -1,0 +1,85 @@
+/* A full-height proof of the souvenir ticket, inside the game's landscape frame. */
+.ticket-share {
+  position:absolute; top:0; right:0; bottom:0; left:0; z-index:95;
+  display:flex; align-items:stretch; justify-content:center; overflow:hidden;
+  color:#f2e7d1; background:#181511;
+  font:15px/1.55 NotoSerifSC,"Songti SC",Georgia,serif;
+  text-align:left; pointer-events:auto; touch-action:manipulation;
+}
+.ticket-share *, .ticket-share *::after, .ticket-share *::before { box-sizing:border-box; }
+.ticket-share button { margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
+.ticket-share button:focus-visible { outline:2px solid #f0c880; outline-offset:3px; }
+.ticket-share button:disabled { cursor:default; }
+.ticket-share [hidden] { display:none !important; }
+.ticket-share__stage {
+  position:relative; flex:1 1 48%; min-width:0; min-height:0; display:flex;
+  justify-content:center; align-items:center; overflow:hidden;
+  padding:24px 22px; background:radial-gradient(ellipse at 50% 45%,#4a3931 0%,#31251f 41%,#1d1815 83%);
+}
+.ticket-share button.ticket-share__paper {
+  display:flex; align-items:center; justify-content:center; width:100%; height:100%;
+  border:none; cursor:zoom-in;
+}
+.ticket-share__paper canvas {
+  display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 6px 8px rgba(0,0,0,.42));
+}
+.ticket-share__aside {
+  flex:0 1 49%; min-width:0; display:flex; flex-direction:column;
+  justify-content:center; border-left:1px solid #67513b; background:#191613;
+}
+.ticket-share__header, .ticket-share__scroll { width:100%; max-width:565px; }
+.ticket-share__header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 8% 14px; border-bottom:1px solid #3f342a; flex:none;
+}
+.ticket-share__header h2 { margin:0; color:#e9d4ab; font:500 24px/1.35 NotoSerifSC,serif; letter-spacing:.08em; }
+.ticket-share button.ticket-share__close {
+  min-width:40px; min-height:40px; text-align:center; color:#e1c9a1; font:300 26px/1 Georgia,serif;
+}
+.ticket-share button.ticket-share__back { padding:0 2px; font:14px/1.5 NotoSerifSC,serif; }
+.ticket-share__scroll {
+  padding:20px 8% 22px; overflow-y:auto; min-height:0; -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain; scrollbar-color:#83694a #1d1712;
+}
+.ticket-share__tabs { display:flex; border-bottom:1px solid #554535; margin-bottom:22px; }
+.ticket-share__tabs button { position:relative; min-height:43px; margin-right:25px; color:#b6a58a; font-size:15px; }
+.ticket-share__tabs button[aria-pressed="true"] { color:#ffe1a1; }
+.ticket-share__tabs button[aria-pressed="true"]::after {
+  content:""; position:absolute; bottom:-1px; left:0; right:0; height:2px; background:#d4a665;
+}
+.ticket-share__scroll h3 { margin:0 0 10px; color:#f6ecd9; font:500 23px/1.38 NotoSerifSC,serif; }
+.ticket-share__scroll p { margin:0; text-align:left; color:#d2c5b2; font-size:15px; line-height:1.75; }
+.ticket-share__note-body { border-left:2px solid #b49462; padding-left:14px; }
+.ticket-share__copy-label { margin:0 0 6px; color:#c6ab83; font-size:12px; letter-spacing:.09em; }
+.ticket-share .ticket-share__note-title { font-size:20px; }
+.ticket-share__note-copy { white-space:pre-line; overflow-wrap:break-word; }
+.ticket-share__note-body small { display:block; margin-top:12px; color:#b6a58e; font-size:12px; line-height:1.5; }
+.ticket-share__actions { display:flex; flex-wrap:wrap; align-items:center; margin:22px 0 4px; }
+.ticket-share button.ticket-share__primary {
+  min-height:44px; padding:9px 17px; background:#e5cfab; border:1px solid #ead9b6; color:#291b12;
+  font-size:15px; font-weight:600; line-height:1.3;
+}
+.ticket-share button.ticket-share__primary:disabled { color:#bfae96; border-color:#504337; background:#332b24; }
+.ticket-share button.ticket-share__zoom {
+  min-height:44px; margin-left:13px; padding:4px 2px; color:#ddc39c; font-size:14px; text-decoration:underline;
+}
+.ticket-share .ticket-share__status { color:#baab97; font-size:12px; line-height:1.55; }
+.ticket-share--full { background:#191511; }
+.ticket-share--full .ticket-share__aside { display:none; }
+.ticket-share--full .ticket-share__stage { flex:1 1 100%; padding:2px; }
+.ticket-share--full button.ticket-share__paper { cursor:zoom-out; outline:none; }
+body.compact .ticket-share__stage { padding:10px 14px; }
+body.compact .ticket-share--full .ticket-share__stage { padding:2px; }
+body.compact .ticket-share__header { padding:5px 6%; }
+body.compact .ticket-share__header h2 { font-size:20px; }
+body.compact .ticket-share__scroll { padding:8px 6% 13px; }
+body.compact .ticket-share__tabs { margin-bottom:11px; }
+body.compact .ticket-share__tabs button { min-height:40px; }
+body.compact .ticket-share__scroll h3 { margin-bottom:5px; font-size:19px; }
+body.compact .ticket-share__scroll p { font-size:13px; line-height:1.55; }
+body.compact .ticket-share__actions { margin-top:11px; }
+body.compact .ticket-share .ticket-share__status { font-size:12px; }
+.ticket-share button.ticket-share__return {
+  position:absolute; z-index:1; top:10px; left:12px; min-height:44px; padding:6px 14px;
+  border:1px solid #79644d; color:#efd5ad; background:#251e18; font:14px/1.4 NotoSerifSC,serif;
+}
