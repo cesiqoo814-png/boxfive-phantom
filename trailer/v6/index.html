@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOX FIVE 预告片 · v6</title>
+<style>
+:root{--bg:#0e0b09;--sheet:#17120f;--ink:#f1e7d0;--sub:#b9ab90;--mute:#8a7d68;--line:#2c241d;--gold:#d8b46a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.sheet{max-width:1100px;margin:28px auto 80px;background:var(--sheet);border:1px solid var(--line);border-radius:20px;padding:44px 52px 52px}
+.eyebrow{font-size:12px;letter-spacing:.18em;color:var(--gold);font-weight:600}
+h1{font-size:30px;line-height:1.25;margin:6px 0 4px}
+.meta{color:var(--mute);font-size:13px}
+video,img{width:100%;border-radius:12px;background:#000;display:block}
+.cap{font-size:13px;color:var(--sub);margin-top:10px}
+h2{font-size:20px;margin:44px 0 10px;color:var(--gold);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:10px 10px;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap;color:var(--gold);width:130px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.note{border:1px solid #4a3a1c;background:#211a10;border-radius:14px;padding:12px 16px;font-size:14px;color:var(--sub);margin-top:14px}
+.note b{color:var(--ink)}
+@media (max-width:860px){.sheet{padding:24px 18px;margin:0;border-radius:0}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="sheet">
+<div class="eyebrow">BOX FIVE · 五号包厢 · 歌剧魅影</div>
+<h1>预告片 · v6</h1>
+<div class="meta">16:9 横屏 · 1 分 56 秒 · 720p 预览，1080p 成片见对话里的文件</div>
+
+<video src="trailer_v6.mp4" controls playsinline preload="metadata"></video>
+<div class="cap">我仍然听不到声音，下面的音量数字是按响度表测出来的。</div>
+
+<h2>这一版改了什么</h2>
+<table>
+<tr><td>音量</td><td>整体降低约 3.6 dB（响度从 −15.2 降到 −18.8 LUFS，峰值从 −1.3 降到 −4.7 dB），同时把 4.5 kHz 以上的高频压低了约 3.5 dB，管风琴和水晶声没那么尖。人声和音乐之间的比例没变。</td></tr>
+<tr><td>1:39 包厢</td><td>改成坐在五号包厢里的第一视角：看着台上的克里斯汀，镜头慢慢往前探。不再是空椅子特写；左边缘的金柱只是包厢的边框，不挡舞台。</td></tr>
+<tr><td>1:43 片名</td><td>点「入场」的那一记最高的和弦现在完整响完（约 1.2 秒），在下一个音出来之前收掉，余音像在大厅里自然散开，然后接八音盒。下一个音不会出现。</td></tr>
+<tr><td>片尾署名</td><td>按「梨花落」专门设计了这六个字，横排；英文改成「I was created to create」，不再用拼音。</td></tr>
+</table>
+<div class="g2" style="margin-top:14px"><div><img src="box.jpg" alt=""><div class="cap">1:41 包厢第一视角</div></div><div><img src="lettering.jpg" alt=""><div class="cap">片尾署名定格</div></div></div>
+
+<h2>片尾段（片名 → 八音盒 → 署名）</h2>
+<video src="ending.mp4" controls playsinline preload="metadata"></video>
+
+<div class="note"><b>署名是怎么设计的：</b>以这六个字的标准笔顺和笔画骨架为底，每一笔重新画成等粗的细线，横竖拉直、转角做成硬折，像「梨花落」那样干净、偏几何。再把四处笔画改成装饰线：<br>
+· 浪的三点水最后一笔，从左下方一条长弧线扫进来；<br>
+· 人的捺一直延伸，变成托在「类主」下面的长线，末端打一个小卷；<br>
+· 编的绞丝旁改成一笔连写的折线；<br>
+· 编的最后一竖向下拉成带一个开口圈的尾巴。<br><br>
+<b>动效：</b>按笔顺一笔一笔写出来，一个字接一个字，装饰线写得慢一些；写完后英文从右侧滑入，I 外面的细圈跟着画出；整体轻微推近，最后淡出。<br><br>
+笔画骨架来自开源项目 Make Me a Hanzi（Arphic 公共许可），片中只用渲染后的画面。</div>
+</main>
+</body>
+</html>

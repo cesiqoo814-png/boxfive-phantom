@@ -1,12 +1,13 @@
 # BOX FIVE trailer (16:9, 1:56) — work in progress
 
-A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v5 is in `v5/trailer_v5.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v5_1080p.mp4`).
+A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v6 is in `v6/trailer_v6.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v6_1080p.mp4`).
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
-| `v5/` | The review page for cut v5: the preview film and four end-signature options |
+| `v6/` | The review page for cut v6 |
+| `v5/` | The cut-v5 page (four earlier signature layouts) |
 | `v4/` | The cut-v4 page (two earlier brush-script signature tries) |
 | `options/` | The round-3 options page (three looks for the mechanic lines, three map-segment options, the ending with and without the coda) |
 | `page/` | The earlier review page (voice audition clips) |
@@ -25,7 +26,7 @@ A trailer for 小红书 made entirely from real in-game footage: every shot is t
 
 1. Apply `capture-hooks.patch` to a scratch copy of the repo and serve its `web/` folder on port 8797.
 2. `cd cap && node run.mjs shots_a.mjs` (then b, c, d, e) → clips in `out/`. Needs `playwright` in `cap/node_modules` and ffmpeg.
-3. `node overlay.mjs` → `out/overlay_0_3487.mov`; `node sign.mjs 2` → `out/sign2.mp4`; pass `OVERLAY=overlay_0_3487.mov SIGN=2` to the build.
+3. `node overlay.mjs` → `out/overlay_0_3487.mov`; `node letter.mjs 120` → `out/sign5.mp4`; pass `OVERLAY=overlay_0_3487.mov` to the build (signature 5 is the default).
 4. `python tools/mix.py A` → `audio/mix.wav` (needs numpy, scipy, soundfile, and the game's audio decoded to `audio/src/*.wav`).
 5. `node edit/build.mjs <name> [preview]`.
 
@@ -37,8 +38,9 @@ Video time = Toccata source time − 7.13 s from the pedal note on (source 12.5 
 
 ## Open points
 
-- Nobody has listened to the mix yet: levels were set by meter only (−15 LUFS overall). Voice A is chosen.
-- v5: an "in-game footage" line bottom right on game shots only (`disc` in `overlay.mjs`); the music fades from the moment Enter is clicked; the end signature is now thin lettering drawn outline-first (`gfx/sign.html`, `cap/sign.mjs <1-4>`, `SIGN=` in the build; outlines from Noto Sans SC / Noto Serif SC via `tools/glyphs.py`, fonts not in Git). Which of the four signature layouts is still to be chosen.
+- Nobody has listened to the mix yet: levels were set by meter only. v6 is quieter (−18.8 LUFS, peak −4.7 dB) with the highs above 4.5 kHz cut about 3.5 dB (in `edit/build.mjs`).
+- The music now ends on the great chord at Enter: it rings to source 113.99 s, then a short fade and a reverb tail (`tools/mix.py`, `SRC_END`).
+- The end signature is custom lettering of 浪漫人类主编 after the 梨花落 logotype (`gfx/letter.html`, `cap/letter.mjs` → `out/sign5.mp4`, `SIGN=5`): stroke skeletons from Make Me a Hanzi (`gfx/hz/medians.json`, Arphic Public License) redrawn as hairlines, four strokes redesigned as flourishes, written stroke by stroke; English line "I was created to create".
 
 ## Credits to carry into the post
 

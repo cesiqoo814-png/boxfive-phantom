@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond.ttf) format('truetype'); font-weight: 300 700; }
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond-Italic.ttf) format('truetype'); font-weight: 300 700; font-style: italic; }
+@font-face { font-family: 'Cinzel'; src: url(../game/web/fonts/Cinzel.ttf) format('truetype'); font-weight: 400 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 1920 1080"></svg>
+<script>
+// Custom lettering for 浪漫人类主编, after the 梨花落 logotype: hairline strokes, straight and angular, with a few strokes redrawn as long flourishes.
+// Skeletons (stroke order + centrelines) come from Make Me a Hanzi; each glyph box is 1024 units, y measured downwards (Y = 900 − y).
+const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - Math.pow(1 - x, 3);
+let M, D = {}, strokes = [], words = null;
+const TEXT = '浪漫人类主编', EM = 212, ADV = 0.8, SX = 0.86, CX = 960, CY = 452, INK = '#f1e2bb', W = 5.2;
+// designed strokes, in glyph units (x right, Y down; the character body sits in about 60…960). { pts, curve } replaces stroke k of that character
+const DESIGN = {
+  浪: { 2: { pts: [[-420, 1060], [-200, 1040], [10, 980], [130, 880], [250, 560]], curve: true } },               // the water's rising stroke arrives as a long hairline from the lower left
+  人: { 0: { pts: [[548, 96], [546, 260], [500, 470], [400, 660], [250, 830], [110, 920]], curve: true },
+        1: { pts: [[548, 404], [660, 600], [790, 760], [930, 880], [1100, 960], [1400, 1010], [1900, 1030], [2400, 1020], [2760, 990], [2900, 950], [2880, 905], [2820, 912], [2830, 960], [2930, 1000]], curve: true } },   // 人's 捺 becomes the line that runs under the whole name
+  编: { 0: { pts: [[262, 108], [150, 330], [270, 290]], curve: false },                                         // 纟 as one continuous zigzag with a loop
+        1: { pts: [[270, 290], [110, 560], [300, 530]], curve: false },
+        2: { pts: [[70, 770], [180, 712], [330, 620]], curve: false },
+        11: { pts: [[810, 470], [930, 470], [930, 840], [915, 960], [870, 1090], [800, 1180], [720, 1210], [680, 1170], [720, 1130], [800, 1160], [900, 1240], [1040, 1280], [1220, 1270]], curve: true } },   // the last stroke drops into a tail with one open loop
+};
+// clean geometry: simplify the skeleton, snap near-level / near-upright segments, and run each end a little further so strokes meet
+const tidy = (pts) => { let p = rdp(pts, 34);
+  for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+    if (Math.abs(ang) < 9 || Math.abs(Math.abs(ang) - 180) < 9) { const y = (a[1] + b[1]) / 2; a[1] = y; b[1] = y; }
+    else if (Math.abs(Math.abs(ang) - 90) < 9) { const x = (a[0] + b[0]) / 2; a[0] = x; b[0] = x; } }
+  const ext = (q, r, d) => { const L = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1; return [q[0] + (q[0] - r[0]) / L * d, q[1] + (q[1] - r[1]) / L * d]; };
+  p[0] = ext(p[0], p[1], 16); p[p.length - 1] = ext(p[p.length - 1], p[p.length - 2], 16); return p; };
+const rdp = (p, e) => { if (p.length < 3) return p; let dm = 0, ix = 0; const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L; if (d > dm) { dm = d; ix = i; } }
+  return dm > e ? rdp(p.slice(0, ix + 1), e).slice(0, -1).concat(rdp(p.slice(ix), e)) : [a, b]; };
+const crPath = (p) => { let d = `M${p[0][0]} ${p[0][1]}`; for (let i = 0; i < p.length - 1; i++) { const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+  d += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6}, ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6}, ${p2[0]} ${p2[1]}`; } return d; };
+const lnPath = (p) => 'M' + p.map((q) => q.join(' ')).join(' L');
+window.setup = (medians) => {
+  M = medians; const S = document.getElementById('s'); let h = '<defs><filter id="gl" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feComponentTransfer in="b" result="c"><feFuncA type="linear" slope="0.45"/></feComponentTransfer><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g id="all" filter="url(#gl)">';
+  const x0 = CX - (TEXT.length * ADV * EM) / 2 + 0.07 * EM, k = EM / 1024;
+  [...TEXT].forEach((c, ci) => { const tx = x0 + ci * ADV * EM, ty = CY - 0.45 * EM;
+    M[c].forEach((m, si) => { const des = DESIGN[c]?.[si]; let d, curve = false;
+      if (des) { d = des.curve ? crPath(des.pts) : lnPath(des.pts); curve = des.curve; }
+      else { const p = tidy(m.map(([x, y]) => [x, 900 - y])); d = lnPath(p); }
+      h += `<g transform="translate(${tx} ${ty}) scale(${k * SX} ${k})"><path class="st" data-c="${ci}" data-s="${si}" data-sw="${des ? 1 : 0}" d="${d}" fill="none" stroke="${INK}" stroke-width="${W}" vector-effect="non-scaling-stroke" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/></g>`; }); });
+  // the English line, small spaced serif, with a hairline ring around the first letter (after the reference's ringed initials)
+  const ex = CX + 0.5 * TEXT.length * ADV * EM + 4, ey = CY + 1.02 * EM;
+  h += `<circle id="ring" cx="${ex - 452}" cy="${ey - 8}" r="17" fill="none" stroke="${INK}" stroke-width="1.4"/>`;
+  h += `<text id="en" x="${ex}" y="${ey}" text-anchor="end" font-family="Cormorant" font-style="italic" font-size="31" letter-spacing="4" fill="${INK}">I was created to create</text>`;
+  S.innerHTML = h + '</g>';
+  strokes = [...document.querySelectorAll('path.st')];
+  // writing schedule: each character starts 8 frames after the last; its strokes follow in stroke order across 15 frames; flourishes are drawn slower
+  const per = {}; strokes.forEach((e) => { (per[e.dataset.c] ||= []).push(e); });
+  for (const [ci, list] of Object.entries(per)) list.forEach((e, si) => { const L = e.getTotalLength(); e.dataset.len = L; e.style.strokeDasharray = L; e.style.strokeDashoffset = L;
+    const sw = e.dataset.sw === '1'; e.dataset.t0 = 4 + ci * 8 + (si / list.length) * 15 + (sw ? 2 : 0); e.dataset.dur = sw ? 20 + L / 900 : 4 + L / 260; });
+  // the ring sits on the capital I
+  const en = document.getElementById('en'), x = en.getExtentOfChar(0), r = document.getElementById('ring');
+  r.setAttribute('cx', x.x + x.width / 2); r.setAttribute('cy', x.y + x.height * 0.56); r.setAttribute('r', x.height * 0.5);
+  const rl = 2 * Math.PI * x.height * 0.5; r.dataset.len = rl; r.style.strokeDasharray = rl; r.style.strokeDashoffset = rl;
+};
+window.render = (f, N = 120) => {
+  const T = f;
+  strokes.forEach((e) => { const k = cl((T - +e.dataset.t0) / +e.dataset.dur); e.style.strokeDashoffset = (+e.dataset.len) * (1 - (e.dataset.sw === '1' ? io(k) : out(k))); e.style.opacity = k > 0 ? 1 : 0; });
+  const en = document.getElementById('en'), a = io(cl((f - 68) / 22)); en.setAttribute('opacity', a * 0.88); en.setAttribute('transform', `translate(${(1 - a) * 18} 0)`);
+  const r = document.getElementById('ring'); r.setAttribute('transform', `translate(${(1 - a) * 18} 0)`); r.style.strokeDashoffset = (+r.dataset.len) * (1 - out(cl((f - 74) / 18))); r.setAttribute('opacity', 0.8);
+  const all = document.getElementById('all'), z = out(cl(f / 110)); all.setAttribute('transform', `translate(960 520) scale(${1.03 - 0.03 * z}) translate(-960 -520)`); all.setAttribute('opacity', cl((N - 2 - f) / 14));
+};
+</script>
+</body>
+</html>

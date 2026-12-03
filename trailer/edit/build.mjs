@@ -9,7 +9,7 @@ export const EDL = [['a01', 72], ['a02', 93], ['a05', 39], ['a06', 32], ['a07', 
 { const M = process.env.MAP || '2', i = EDL.findIndex((c) => c[0] === 'd01');
   if (M === '2') EDL.splice(i, 3, ['map2', 133]); else EDL.splice(i, 1, ['map' + M, 61]);
   const c = EDL.findIndex((x) => x[0] === 'c01'); EDL.splice(c, 2, ['c01', 156]);
-  EDL[EDL.length - 1] = ['e06', 110]; EDL.push(['g01', 150], ['sign' + (process.env.SIGN || '2'), 120]); }
+  EDL[EDL.length - 1] = ['e06', 110]; EDL.push(['g01', 150], ['sign' + (process.env.SIGN || '5'), 120]); }
 const total = EDL.reduce((a, c) => a + c[1], 0);
 if (process.argv[1].endsWith('build.mjs')) {
   const [, , name = 'cut', mode = 'final'] = process.argv;
@@ -24,7 +24,7 @@ if (process.argv[1].endsWith('build.mjs')) {
   const prev = mode === 'preview';
   fc += prev ? ';[vo]hqdn3d=3:2.5:5:4,scale=1280:720:flags=lanczos[v]' : ';[vo]null[v]';
   const a = [ '-v', 'error', '-y', ...ins, '-filter_complex', fc, '-map', '[v]'];
-  if (au) a.push('-map', `${n + (ov ? 1 : 0)}:a`, '-af', 'volume=-1.2dB', '-c:a', 'aac', '-b:a', prev ? '128k' : '256k');
+  if (au) a.push('-map', `${n + (ov ? 1 : 0)}:a`, '-af', 'treble=g=-3.5:f=4500:t=s:w=0.6,lowpass=f=13500:p=1,volume=-4.6dB', '-c:a', 'aac', '-b:a', prev ? '128k' : '256k');
   a.push('-c:v', 'libx264', '-preset', prev ? 'medium' : 'slow', ...(prev ? ['-b:v', '960k', '-maxrate', '1500k', '-bufsize', '3000k'] : ['-crf', '21']), '-pix_fmt', 'yuv420p', '-r', '30', '-t', String(total / 30), '-movflags', '+faststart', R + `out/${name}.mp4`);
   const r = spawnSync(FF, a, { stdio: 'inherit' }); console.log(name, total, 'frames', (total / 30).toFixed(2) + 's', 'exit', r.status);
 }

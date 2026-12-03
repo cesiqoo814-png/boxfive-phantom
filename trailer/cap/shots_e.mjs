@@ -28,10 +28,10 @@ export const SHOTS = [
       const o = [0, 1, 2].map((i) => { const b = document.querySelectorAll('.gchoice .opt')[i]; return b ? __ctr(b) : [300 + i * 220, 440]; });
       const p = __path(f, [[26, 820, 230], [52, o[2][0] + 10, o[2][1] + 6], [78, o[2][0] + 10, o[2][1] + 6], [100, o[1][0] + 12, o[1][1] + 6], [122, o[1][0] + 12, o[1][1] + 6], [146, o[0][0] + 18, o[0][1] + 6], [162, o[0][0] + 18, o[0][1] + 6], [180, o[0][0] + 60, o[0][1] - 30]]); __ptr(p[0], p[1], f >= 26); __hov('.gchoice .opt');
       S.dof = { focus: 4.2, aper: 0.1 }; }` },
-  { id: 'e05', query: 'scene=thinkofme&night=1', warm: 560, frames: 141,          // V 99.50–104.20 the empty chair, the sealed letter, nothing in the way (VO: kept for you)
+  { id: 'e05', query: 'scene=thinkofme&night=1', warm: 560, frames: 141,          // V 99.50–104.20 seated in Box Five, first person: the stage, a slow lean forward (VO: kept for you)
     cam: `(f, S, ctx) => { const k = __k(f, 0, 141, 'io'); __halos(S, S.cap.A, 5);
-      __set(S, __mix([-9.58, 4.86, 5.46], [-9.7, 4.7, 5.52], k), __mix([-10.43, 3.9, 5.68], [-10.45, 3.84, 5.68], k), 46 - k * 5, 0);
-      S.dof = { focus: 1.32 - k * 0.2, aper: 0.1 }; Object.assign(ctx.grade, { exposure: 1.12, vig: 0.72 }); }` },
+      __set(S, __mix([-10.22, 4.6, 5.2], [-9.98, 4.62, 4.98], k), __mix([-1.2, 2.55, -1.5], [-1.2, 2.35, -1.5], k), 46 - k * 6, 0);
+      S.dof = { focus: 11, aper: 0.02 }; Object.assign(ctx.grade, { exposure: 1.08, vig: 0.74 }); }` },
   { id: 'e06', query: '', warm: 30, frames: 120,                                // the title on the big chord; Enter on the next one, at the music's height; into the light
     pre: `(() => { window.__ui('ui-gate'); window.__ctx.game.next = () => {}; const st = document.createElement('style'); st.textContent = 'body.cine #gate .rule, body.cine #gate .tag { animation-delay: .5s !important; animation-duration: .5s !important; } body.cine #enter { animation-delay: .8s !important; animation-duration: .5s !important; }'; document.head.appendChild(st); })()`,
     events: { 50: `(() => { window.__click(); const b = document.getElementById('enter'); b.classList.remove('hov'); b.onclick(); })()` },

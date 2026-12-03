@@ -20,7 +20,14 @@ rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
 # ---------- music: flourish 1, a held silence for the voice, then from the pedal on ----------
 m = load(R + 'audio/src/toccata48.wav'); music = np.zeros((N, 2))
 put(music, fade(m[:int(4.15 * SR)], 0, 0.08), 0.0)
-put(music, fade(m[int(12.5 * SR):int((12.5 + TITLE_END + 1.5 - 6.0 + SH) * SR)], 0.01, 0.3), 6.0 - SH)  # video time = source time − 6.5 s − SH
+SRC_END = 113.99                                                                         # the great chord at source 112.37 rings to here; the next note (114.03) never sounds
+put(music, fade(m[int(12.5 * SR):int(SRC_END * SR)], 0.01, 0.06), 6.0 - SH)
+# let that last chord die away in the hall instead of stopping: its final half second through a long dark reverb
+_tail = m[int((SRC_END - 0.5) * SR):int(SRC_END * SR)] * np.hanning(int(0.5 * SR) * 2)[int(0.5 * SR):, None] ** 0.3
+_L = int(3.2 * SR); _ir = np.random.default_rng(11).standard_normal((_L, 2)) * np.exp(-np.arange(_L) / (0.55 * SR))[:, None]
+_ir = sg.sosfilt(sg.butter(2, [120, 3500], 'bandpass', fs=SR, output='sos'), _ir, axis=0); _ir /= np.sqrt((_ir ** 2).sum(axis=0))
+_rev = sg.fftconvolve(_tail, _ir, axes=0); _rev *= db(-8) * np.sqrt((_tail ** 2).mean()) / (np.sqrt((_rev ** 2).mean()) + 1e-9)
+  # video time = source time − 6.5 s − SH
 # voice-over cues: (file, first speech s, last speech s, start in the film s, music duck dB)
 VO = [('heavy', 0.64, 2.91, 3.1, 0), ('seat', 0.63, 5.01, 29.75 - SH, -10), ('water', 0.47, 4.02, 43.4 - SH, -8), ('score', 0.63, 3.47, 51.0 - SH, -8), ('mask', 0.51, 2.61, 70.6 - SH, -12), ('kept', 0.46, 3.19, 100.6 - SH, -7)]
 if VOICE == 'B': VO = [('heavy', 0.69, 3.86, 2.6, 0), ('seat', 0.47, 5.41, 29.5 - SH, -10), ('water', 0.57, 3.59, 43.4 - SH, -8), ('score', 0.74, 3.61, 51.0 - SH, -8), ('mask', 0.78, 2.75, 70.6 - SH, -12), ('kept', 0.35, 3.03, 100.6 - SH, -7)]
@@ -31,8 +38,9 @@ for name, s0, s1, at, duck in VO:
     a, b = at - 0.35, at + (s1 - s0) + 0.45
     env = np.clip((t - a) / 0.35, 0, 1) * np.clip((b - t) / 0.6, 0, 1)
     g = np.minimum(g, duck * np.clip(env, 0, 1))
-g += -60 * np.clip((t - (ENTER + 0.25)) / 2.2, 0, 1) ** 1.4                                 # the music ends at its height: it starts to go as Enter is clicked on the second great chord                                        # final fade under the title
+_end = SRC_END - 6.5 - SH; g += -60 * np.clip((t - (_end - 0.45)) / 0.45, 0, 1) ** 1.6      # the great chord on Enter rings out in full, then a short fade just before the next note                                        # final fade under the title
 music *= db(g)[:, None]
+put(music, fade(_rev, 0.3, 1.4), SRC_END - 0.5 - 6.5 - SH)                                   # the hall's answer, after the fade, so it decays on its own
 
 # ---------- voice: low shelf, a little presence, gentle compression, a dark hall ----------
 def biquad(kind, f, gain=0, q=0.707):
