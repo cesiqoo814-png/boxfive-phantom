@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { T } from './content.js';
+import { NIGHTS } from './game/world.js';
+import { VP, store, TOUCH } from './platform.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -14,7 +16,8 @@ export class UI {
   async init(ctx) {
     this.ctx = ctx;
     const q = ctx.Q.get('lang');
-    this.lang = q || localStorage.getItem('pho.lang') || 'both';
+    let saved = null; try { saved = await store.get('pho.lang'); } catch (e) {}
+    this.lang = q || saved || 'both';
     document.body.dataset.lang = this.lang;
     if (ctx.Q.has('clean')) document.body.classList.add('clean');
     this.sub = $('#sub'); this.hint = $('#hint'); this.hotsEl = $('#hots'); this.card = $('#card');
@@ -39,7 +42,7 @@ export class UI {
     return `<span class="zh">${o.zh}</span><span class="en">${o.en}</span>`;
   }
   setLang(l) {
-    this.lang = l; localStorage.setItem('pho.lang', l); document.body.dataset.lang = l;
+    this.lang = l; store.set('pho.lang', l); document.body.dataset.lang = l;
     for (const b of document.querySelectorAll('[data-setlang]')) b.classList.toggle('on', b.dataset.setlang === l);
     this.fill();
     this.subKey = null; this.hintKey = null;
@@ -48,16 +51,19 @@ export class UI {
   }
   fill() { for (const e of document.querySelectorAll('[data-t]')) { const k = e.dataset.t.split('.'); let o = T; for (const p of k) o = o?.[p]; e.innerHTML = this.t(o); } this.buildProg(); }
   buildProg() {
-    const list = $('#prog ol'); if (!list || !this.scenes) return;
+    // the programme lists the five nights; once you have reached an ending you can replay from any of them
+    const list = $('#prog ol'); if (!list) return;
     list.innerHTML = '';
-    this.scenes.forEach((s, i) => {
-      if (s.hidden) return;
-      const li = el('li', i === this.cur ? 'on' : '', `<b>${s.num || ''}</b>${this.t(T.scenes[s.id]?.title)}`);
-      li.addEventListener('click', () => { this.toggleProg(false); this.onNav?.(i); });
+    const G = this.ctx?.game, cleared = G && G.s.endings.length > 0;
+    for (let n = 1; n <= 5; n++) {
+      const N = NIGHTS[n], ok = cleared && G.s.snaps[n];
+      const li = el('li', (G && G.s.night === n ? 'on' : '') + (ok ? '' : ' locked'), `<b>${n}</b>${this.t(N.t)}`);
+      if (ok) li.addEventListener('click', () => { this.toggleProg(false); this.onNav?.(n); });
       list.appendChild(li);
-    });
+    }
+    if (!cleared) list.appendChild(el('li', 'note', this.t(T.ui.progLocked)));
   }
-  toggleProg(v = !this.progOpen) { this.progOpen = v; this.prog.classList.toggle('open', v); }
+  toggleProg(v = !this.progOpen) { this.progOpen = v; if (v) this.buildProg(); this.prog.classList.toggle('open', v); }
   sceneChange(i, def, list) {
     this.scenes = list; this.cur = i; this.buildProg();
     this.clearHots(); this.sub.classList.remove('on'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
@@ -83,7 +89,7 @@ export class UI {
     if (key == null && S.lines) for (const [t0, d, k] of S.lines) if (s.t >= t0 && s.t < t0 + d) key = k;
     if (key !== this.subKey) {
       this.subKey = key;
-      const line = key != null ? (S.sub?.[key]) : null;
+      const line = key != null ? (typeof key === 'object' ? key : S.sub?.[key]) : null;
       if (line) { this.sub.innerHTML = this.t(line); this.sub.classList.add('on'); }
       else this.sub.classList.remove('on');
     }
@@ -91,11 +97,12 @@ export class UI {
     const hk = s.hint ?? null;
     if (hk !== this.hintKey) {
       this.hintKey = hk;
-      const h = hk ? (S.hints?.[hk] || T.ui.hints?.[hk]) : null;
+      const h = hk ? (S.hints?.[hk] || T.ui.hints?.[TOUCH && hk === 'move' ? 'moveTouch' : hk] || T.ui.hints?.[hk]) : null;
       if (h) { this.hint.innerHTML = this.t(h); this.hint.classList.add('on'); } else this.hint.classList.remove('on');
     }
     // next button
     this.nextBtn.classList.toggle('on', !!s.ready && !this.cardOpen && !s.items);
+    if (key !== null && typeof key === 'object' && this._lastObjKey !== key) { this._lastObjKey = key; }
     // hotspots
     const want = new Set();
     for (const hd of s.hotspots || []) {
@@ -115,7 +122,7 @@ export class UI {
       const p = typeof hd.pos === 'function' ? hd.pos(s) : hd.pos;
       v3.copy(p).project(s.camera);
       const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
-      h.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px)`;
+      h.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * VP.w}px, ${(-v3.y * 0.5 + 0.5) * VP.h}px)`;
       h.el.classList.toggle('off', !vis);
       h.el.classList.toggle('left', v3.x > 0.45);
     }

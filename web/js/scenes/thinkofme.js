@@ -5,7 +5,7 @@ import { chandelier } from '../fx/chandelier.js';
 import { drape, backdrop, footlights } from '../fx/stage.js';
 import { rose } from '../fx/props.js';
 import { actor } from '../fx/actor.js';
-import { explorer, item } from '../game/kit.js';
+import { explorer, item, talk } from '../game/kit.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { velvet as velv } from '../fx/auditorium.js';
 import { gold } from '../fx/core.js';
@@ -31,7 +31,8 @@ export default {
     scene.fog = new THREE.FogExp2(0x060403, 0.012);
     const camera = new THREE.PerspectiveCamera(32, ctx.aspect, 0.03, 200);
     const S = { scene, camera, hotspots: [] };
-    const A = auditorium(); scene.add(A.group); A.setHouse(0.2); A.sheets.visible = false;
+    const mode = ctx.visit?.mode || 'event', G = ctx.game, N = ctx.visit?.night || 1, roam = mode === 'roam';
+    const A = auditorium(); scene.add(A.group); A.setHouse(roam ? 0.55 : 0.2); A.sheets.visible = false;
     const { ch, STAGE_Y } = stageSet(scene, A);
     const box = A.boxAt(1, 1);
     const tan = new THREE.Vector3(box.nrm.z, 0, -box.nrm.x);
@@ -55,7 +56,7 @@ export default {
     const r = rose(); r.position.copy(box.pos).addScaledVector(box.nrm, 0.13).addScaledVector(tan, -0.32); r.position.y += 1.09;
     r.rotation.set(0, Math.atan2(box.nrm.x, box.nrm.z) + 1.2, Math.PI / 2 - 0.1); r.scale.setScalar(1.25); scene.add(r);
     // Christine
-    const chr = actor('christine_star_sing', { dis: 1, rim: 0x100c08 }); chr.position.copy(stagePos); scene.add(chr);
+    const chr = roam ? new THREE.Group() : actor('christine_star_sing', { dis: 1, rim: 0x100c08 }); chr.userData.dis ||= () => {}; chr.position.copy(stagePos); scene.add(chr);
     chr.lookAt(seat.x, STAGE_Y, seat.z); chr.rotation.y += -0.25;
     const spotA = new THREE.Vector3(0, 13.5, 22), spotT = stagePos.clone().add(new THREE.Vector3(0, 0.9, 0));
     const fs = new THREE.SpotLight(0xfff2e0, 38, 50, 0.07, 0.5, 1.2); fs.position.copy(spotA); fs.target.position.copy(stagePos); scene.add(fs, fs.target);
@@ -74,9 +75,29 @@ export default {
     item(S, { id: 'prog', at: prog.position.clone(), hr: 0.14, gs: 0.1, reach: 1.5, card: 'programme' });
     item(S, { id: 'rose', at: r.position.clone(), hr: 0.12, gs: 0.1, reach: 1.5, card: 'rose' });
     item(S, { id: 'plaque', at: box.pos.clone().addScaledVector(box.nrm, 0.15).addScaledVector(tan, 0.75).add(new THREE.Vector3(0, 0.75, 0)), hr: 0.15, gs: 0.1, reach: 1.6, card: 'boxfive' });
-    item(S, { id: 'note', at: chair.localToWorld(new THREE.Vector3(0.02, 0.56, 0.05)), hr: 0.15, gs: 0.12, reach: 1.6, letter: 'l2', once: true, use: (ctx) => S.later(1.2, decide) });
-    item(S, { id: 'christine', at: head.clone().add(new THREE.Vector3(0, -0.6, 0)), hr: 0.9, reach: 40, card: 'stargown' });
-    item(S, { id: 'voice', at: new THREE.Vector3(1.5, STAGE_Y + 0.4, 1.2), hr: 0.6, reach: 40, card: 'voice' });
+    const chairTop = chair.localToWorld(new THREE.Vector3(0.02, 0.56, 0.05));
+    note.visible = seal.visible = !roam;
+    if (!roam) {
+      item(S, { id: 'note', at: chairTop, hr: 0.15, gs: 0.12, reach: 1.6, letter: 'l2', once: true, use: (ctx) => S.later(1.2, decide) });
+      item(S, { id: 'christine', at: head.clone().add(new THREE.Vector3(0, -0.6, 0)), hr: 0.9, reach: 40, card: 'stargown' });
+      item(S, { id: 'voice', at: new THREE.Vector3(1.5, STAGE_Y + 0.4, 1.2), hr: 0.6, reach: 40, card: 'voice' });
+    } else {
+      // the column of the box: hollow; behind it, once he has shown you, the stair down to the lake
+      const col = box.pos.clone().addScaledVector(box.nrm, -0.2).addScaledVector(tan, 0.95).add(new THREE.Vector3(0, 1.2, 0));
+      item(S, { id: 'column', at: col, hr: 0.25, gs: 0.12, reach: 1.6, label: { zh: '包厢的柱子', en: 'The column of the box' }, verb: { zh: '敲一敲', en: 'Knock on it' }, use: (ctx, it) => {
+        it.done = false;
+        if (!G.flag('passage')) { S.sayNow('knock', 4); ctx.audio.sfx('tick'); return; }
+        if (G.open('lair')) { S.sayNow('pass', 4); ctx.audio.sfx('whoosh', { dur: 2.5, v: 0.3 }); P.locked = true; S.later(3.2, () => { P.locked = false; G.visit('lair'); }); }
+        else S.sayNow('passno', 5);
+      } });
+      item(S, { id: 'faust', at: stagePos.clone().add(new THREE.Vector3(0, 1.2, 0)), hr: 1.2, reach: 40, walk: false, label: { zh: '台上在排练', en: 'A rehearsal on stage' }, verb: { zh: '坐下来看一段', en: 'Sit and watch' }, once: true, when: () => N === 2 || N === 4,
+        use: (ctx) => { S.watch = S.t; S.sayNow('faust', 7); ctx.audio.music('jewel', { gain: 0.8, verb: 0.3, loop: false, restart: true }); } });
+      if (N === 2) item(S, { id: 'fan', at: box.pos.clone().addScaledVector(box.nrm, -0.6).addScaledVector(tan, 0.4).add(new THREE.Vector3(0, 0.15, 0)), hr: 0.15, gs: 0.1, reach: 1.4, label: { zh: '座位底下', en: 'Under a seat' }, once: true, when: () => !G.has('fan'), use: (ctx) => { G.give('fan'); S.sayNow('fan', 5); } });
+      item(S, { id: 'env', at: chairTop, hr: 0.18, gs: 0.12, reach: 1.6, quest: true, label: { zh: '他的椅子', en: 'His chair' }, verb: { zh: '把信封留在这里', en: 'Leave the envelope here' }, once: true, when: () => G.has('envelope'),
+        use: (ctx) => { G.take('envelope'); G.quest('salary', 'done'); G.rel('E', 1); S.sayNow('env', 6); } });
+      item(S, { id: 'girynote', at: chairTop.clone().add(new THREE.Vector3(0, 0.25, 0)), hr: 0.18, gs: 0.12, reach: 1.6, quest: true, label: { zh: '包厢扶手', en: 'The armrest' }, verb: { zh: '放下吉里太太的信', en: 'Leave Madame Giry’s letter' }, once: true, when: () => G.has('girynote'),
+        use: (ctx) => { G.take('girynote'); G.quest('giry', 'done'); G.rel('E', 1); S.sayNow('girynote', 6); } });
+    }
     function zoom(ctx) { S.zoomed = true; P.shot({ look: head, fov: 10, speed: 2.4 }); ctx.audio.sfx('cloth'); S.sayNow('zoom', 4); }
     S.onUp = (ctx, e, click) => { if (S.zoomed && click) { S.zoomed = false; P.shot(null); return true; } return false; };
     async function decide(ctx) {
@@ -84,7 +105,7 @@ export default {
       const r = await ctx.game.choice({ title: { zh: '这是他的座位。', en: 'This is his seat.' }, options: [
         { id: 'leave', label: { zh: '起身，把座位空出来', en: 'Stand, and leave it empty' }, note: { zh: '照他说的做', en: 'Do as he asks' } },
         { id: 'stay', label: { zh: '坐着不动', en: 'Stay where you are' }, note: { zh: '包厢是你买的票', en: 'You paid for this box' } }] });
-      ctx.game.flag('box5', r); ctx.game.favor(r === 'leave' ? 1 : -1);
+      ctx.game.flag('box5', r); ctx.game.rel('E', r === 'leave' ? 1 : -1);
       S.sayNow(r === 'leave' ? 'leave' : 'stay', 5); if (r === 'leave') { P.pos.addScaledVector(box.nrm, -0.25); }
       S.later(5.5, finale);
     }
@@ -93,18 +114,24 @@ export default {
       S.later(7, (ctx) => { S.sayNow('backstage', 4); }); S.later(9, (ctx) => ctx.next());
     }
     S.enter = (ctx) => {
+      if (roam) {
+        ctx.audio.stopMusic(2); ctx.audio.amb('crowd', { gain: N >= 3 ? 0.05 : 0.12 });
+        S.say(N === 5 ? 'r1b' : 'r1', 6);
+        S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 想去别处就打开地图', en: 'Look around — open the map to go elsewhere' }));
+        return;
+      }
       ctx.audio.music('jewel', { gain: 0.9, verb: 0.25, loop: false }); ctx.audio.amb('crowd', { gain: 0.25 });
       S.say('l1', 6.5); S.say('l2', 6.5); S.say('l3', 6.5);
       S.later(4, (ctx) => ctx.game.objective({ zh: '欣赏演出 · 看看包厢里留下了什么', en: 'Enjoy the show — and see what was left in the box' }));
       S.later(18, (ctx) => { if (!S.decided) { ctx.game.objective({ zh: '身边那把空椅子上有一封信，点击它', en: 'There is a letter on the empty chair beside you — click it' }); S.goal = chair.localToWorld(new THREE.Vector3(0, 0.56, 0)); } });
-      S.later(45, (ctx) => { if (!S.decided) decide(ctx); });
     };
     S.update = (dt, ctx) => {
       const t = S.t;
       chr.userData.dis(1 - smooth(1.5, 6, t));
+      if (roam) { const w = S.watch ? smooth(S.watch, S.watch + 3, t) * (1 - smooth(S.watch + 40, S.watch + 44, t)) : 0; fs.intensity = 38 * w; fb.visible = w > 0.02; }
       P.update(dt, ctx.keys); S.tickKit(dt, ctx);
       S.dof = { focus: S.zoomed ? camera.position.distanceTo(head) : 3, aper: S.zoomed ? 0.25 : 0.18 };
-      fs.intensity = 38 * smooth(0.5, 3, t);
+      if (!roam) fs.intensity = 38 * smooth(0.5, 3, t);
       ch.setLit(1, t);
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 1.05, sat: 1, vig: S.zoomed ? 0.95 : 0.62, grain: 0.04, old: 0, tint: [1, 0.95, 0.88], flash: [0, 0, 0], ca: 1, bloom: 0.7, bloomR: 0.6, bloomT: 0.88 });
