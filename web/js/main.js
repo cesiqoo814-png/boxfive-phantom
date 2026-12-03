@@ -3,14 +3,28 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { NOISE, TONE } from './glsl.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
-import { SCENES } from './scenes/index.js';
+import { SCENES, BY_ID } from './scenes/index.js';
 import { Game } from './game/game.js';
+import { VP, TIER, TOUCH, XHS, keepAwake } from './platform.js';
 
 const Q = new URLSearchParams(location.search);
+VP.update();
 const canvas = document.getElementById('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
-let DPR = Math.min(window.devicePixelRatio || 1, +(Q.get('dpr') || 1.5));
-let lowFx = Q.has('low');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
+} catch (e) { fail(); throw e; }
+function fail() {
+  document.body.classList.add('nogl');
+  const g = document.getElementById('gate'); if (g) g.querySelector('.tag').innerHTML = '<span class="zh">这台设备暂时无法显示三维画面。</span><span class="en">This device cannot show the 3D scenes.</span>';
+  const b = document.getElementById('enter'); if (b) b.style.display = 'none';
+}
+const LOW = TIER === 'low';
+const DPR_MAX = +(Q.get('dpr') || (LOW ? 1.25 : 1.5));
+const PIX_MAX = LOW ? 1.1e6 : 2.2e6;   // drawing-buffer pixel budget
+const fitDPR = (d) => Math.max(0.75, Math.min(d, Math.sqrt(PIX_MAX / Math.max(1, VP.w * VP.h))));
+let DPR = fitDPR(Math.min(window.devicePixelRatio || 1, DPR_MAX));
+let lowFx = LOW;
 renderer.setPixelRatio(DPR);
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -21,7 +35,7 @@ const rtOpts = { type: THREE.HalfFloatType, samples: 0, depthBuffer: false };
 const rtA = new THREE.WebGLRenderTarget(4, 4, rtOpts);
 const rtB = new THREE.WebGLRenderTarget(4, 4, rtOpts);
 // scene render target (MSAA + depth texture) -> depth-of-field pass -> rtA / rtB
-const rtS = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) });
+const rtS = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: LOW ? 0 : 4, depthBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) });
 const dofMat = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false,
   uniforms: { tC: { value: rtS.texture }, tD: { value: rtS.depthTexture }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 5 }, uAper: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uMaxR: { value: 12 } },
@@ -120,7 +134,7 @@ const audio = new Audio();
 const texLoader = new THREE.TextureLoader();
 const texCache = new Map();
 const ctx = {
-  THREE, renderer, ui, audio, Q,
+  THREE, renderer, ui, audio, Q, tier: TIER, touch: TOUCH, xhs: XHS, vp: VP,
   time: 0, aspect: 1, keys: new Set(),
   pointer: { x: 0, y: 0, px: 0, py: 0, down: false, downAt: 0, dx: 0, dy: 0, sx: 0, sy: 0, moved: 0, hold: 0 },
   grade: { exposure: 1, sat: 1, vig: 0.55, grain: 0.05, old: 0, tint: [1, 0.96, 0.9], flash: [0, 0, 0], ca: 1, bloom: 0.9, bloomR: 0.55, bloomT: 0.82 },
@@ -133,8 +147,8 @@ const ctx = {
     }
     return texCache.get(url);
   },
-  next: () => go(cur + 1),
-  go: (i) => go(i),
+  next: () => ctx.game ? ctx.game.next(curS) : null,
+  go: (id, o) => go(id, o),
   raycaster: new THREE.Raycaster(),
   pick(camera, objects) {
     const pf = ctx.aspect < 1 && !camera.userData.fov0 ? Math.min(1.55, 1 / Math.sqrt(ctx.aspect)) : 1, f0 = camera.fov;
@@ -148,21 +162,37 @@ const ctx = {
 window.__ctx = ctx; ctx.cur = () => curS;
 
 // ---------- scenes ----------
-const built = new Map();
-let cur = -1, prev = null, curS = null, mix = 0, mixDur = 2.2;
-function build(i) {
-  if (!built.has(i)) { const s = SCENES[i].build(ctx); s.def = SCENES[i]; s.t = 0; built.set(i, s); }
-  return built.get(i);
+// Every visit builds the scene afresh (the world changes from night to night); the old one is disposed after the cross-fade.
+let cur = null, prev = null, curS = null, mix = 0, mixDur = 2.2;
+const keepTex = new Set();
+function dispose(S) {
+  if (!S) return;
+  try { S.exit?.(ctx); } catch (e) { console.warn(e); }
+  const env = S.scene.environment;
+  S.scene.traverse((o) => {
+    o.geometry?.dispose?.();
+    const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+    for (const m of ms) {
+      for (const k in m) { const v = m[k]; if (v && v.isTexture && v !== env && !keepTex.has(v)) v.dispose(); }
+      if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k]?.value; if (v && v.isTexture && v !== env && !keepTex.has(v) && !v.isRenderTargetTexture) v.dispose(); }
+      m.dispose?.();
+    }
+  });
+  if (S.scene.background?.isTexture && S.scene.background !== env) S.scene.background.dispose();
 }
-function go(i, opts = {}) {
-  if (i < 0 || i >= SCENES.length || (mix > 0 && !opts.force)) return;
-  if (i === cur && !opts.force) return;
-  const nxt = build(i);
+function go(id, opts = {}) {
+  const def = typeof id === 'number' ? SCENES[id] : BY_ID[id];
+  if (!def || (mix > 0 && !opts.force)) return;
+  if (prev) { dispose(prev); prev = null; mix = 0; }
+  ctx.visit = opts.visit || { mode: 'event' };
+  const nxt = def.build(ctx); nxt.def = def; nxt.t = 0; nxt.mode = ctx.visit.mode;
+  // during the burn transition the new scene's words wait: subtitles, timed beats, chapter card, markers
+  nxt.hold = curS && !opts.cut ? (opts.mixDur || def.mixDur || 2.4) * 0.92 : 0;
   nxt.t = +(opts.t || 0);
-  if (curS && !opts.cut) { prev = curS; mix = 0.0001; mixDur = SCENES[i].mixDur || 2.4; }
-  else if (curS) { curS.exit?.(ctx); }
-  cur = i; curS = nxt;
-  ui.sceneChange(i, SCENES[i], SCENES);
+  if (curS && !opts.cut) { prev = curS; mix = 0.0001; mixDur = opts.mixDur || def.mixDur || 2.4; }
+  else if (curS) dispose(curS);
+  cur = def.id; curS = nxt;
+  ui.sceneChange(def.id, def, SCENES);
   ctx.game?.objective(null); ctx.game?.hideEnding();
   nxt.enter?.(ctx);
   ctx.game?.setScene(nxt);
@@ -170,45 +200,69 @@ function go(i, opts = {}) {
     const T = nxt.t; nxt.t = 0; const st = 1 / 30;
     for (let k = 0; k < T / st; k++) { nxt.t += st; ctx.time += st; nxt.update(st, ctx); ui.update(st, nxt, ctx); }
   }
-  // prebuild the following scene when idle
-  if (i + 1 < SCENES.length) setTimeout(() => build(i + 1), 1200);
 }
 ctx.goTo = go;
 
 // ---------- input ----------
 const P = ctx.pointer;
+const touches = new Map(); let pinch0 = 0, lastXY = null;
 function setP(e) {
-  const r = canvas.getBoundingClientRect();
-  const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = -((e.clientY - r.top) / r.height) * 2 + 1;
-  P.dx += nx - P.x; P.dy += ny - P.y; P.x = nx; P.y = ny; P.px = e.clientX; P.py = e.clientY;
+  const m = VP.map(e.clientX, e.clientY);
+  const nx = (m.x / VP.w) * 2 - 1, ny = -(m.y / VP.h) * 2 + 1;
+  P.dx += nx - P.x; P.dy += ny - P.y; P.x = nx; P.y = ny; P.px = m.x; P.py = m.y;
 }
+// drag the view like grabbing the scene: a full-width drag turns about one field of view
+const lookK = () => { const c = curS?.camera; const fov = (c ? c.fov : 50) * Math.PI / 180; return (fov * Math.max(1, ctx.aspect)) / Math.max(320, VP.w) * (TOUCH ? 1.0 : 0.85); };
 addEventListener('pointermove', (e) => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size === 2) { // two fingers: pinch to zoom
+    const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch0 && curS?.player && !curS.noZoom) curS.player.zoom((pinch0 - d) * 2.2);
+    pinch0 = d; P.moved = 99; return;
+  }
+  // movementX/Y are unreliable for touch: derive the delta from successive positions
+  const mx = lastXY ? e.clientX - lastXY[0] : (e.movementX || 0), my = lastXY ? e.clientY - lastXY[1] : (e.movementY || 0);
+  lastXY = P.down ? [e.clientX, e.clientY] : null;
   setP(e);
   if (P.down) {
-    P.moved += Math.hypot(e.movementX || 0, e.movementY || 0);
-    if (P.moved > 5 && curS?.player && !curS.noDragLook && !ctx.ui.cardOpen) curS.player.look((e.movementX || 0) * 0.0045, -(e.movementY || 0) * 0.0045);
+    const d = VP.mapDelta(mx, my);
+    P.moved += Math.hypot(d.x, d.y);
+    if (P.moved > (TOUCH ? 9 : 5) && curS?.player && !curS.noDragLook && !ctx.ui.cardOpen && !ctx.game?.mapOpen) { const k = lookK(); curS.player.look(d.x * k, -d.y * k); }
   }
 });
-canvas.addEventListener('pointerdown', (e) => { setP(e); P.down = true; P.downAt = ctx.time; P.moved = 0; P.hold = 0; audio.unlock(); curS?.onDown?.(ctx, e); });
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { pinch0 = 0; return; } }
+  lastXY = [e.clientX, e.clientY];
+  setP(e); P.down = true; P.downAt = ctx.time; P.moved = 0; P.hold = 0; audio.unlock(); curS?.onDown?.(ctx, e);
+});
+const endTouch = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = 0; };
+addEventListener('pointercancel', (e) => { endTouch(e); P.down = false; lastXY = null; });
 addEventListener('pointerup', (e) => {
-  if (!P.down) return; setP(e); P.down = false;
-  const click = P.moved < 8 && P.hold < 0.35;
-  if (click && curS?.sub) curS.skip?.();
+  const wasPinch = touches.size >= 2; endTouch(e); lastXY = null;
+  if (!P.down) return; setP(e); P.down = false; if (wasPinch) return;
+  const click = P.moved < (TOUCH ? 12 : 8) && P.hold < 0.45;
+  // a tap inside a close-up (opera glasses, telescope) just steps back out of it
+  if (click && curS && (curS.zoomed || curS.scope) && !curS.player?.locked && !ctx.game?.choiceOpen) { ctx.game.back(curS, ctx); return; }
+  if (click && curS?.sub && curS.player?.locked && !ctx.game?.choiceOpen) { curS.skip?.(); return; }
   if (click && curS && !ctx.ui.cardOpen && ctx.game) { if (ctx.game.click(curS, ctx)) return; }
   const r = curS?.onUp?.(ctx, e, click);
-  if (click && !r && curS && ctx.game) ctx.game.floorClick(curS, ctx);
+  // a tap that did nothing else (no item, no scene action, no floor to walk to) brings the next subtitle
+  if (click && !r && curS && ctx.game) { if (!ctx.game.floorClick(curS, ctx) && curS.sub && !ctx.game.choiceOpen) curS.skip?.(); }
 });
 addEventListener('keydown', (e) => {
   if (ui.cardOpen) { if (e.key === 'Escape' || e.key === ' ') { ui.closeCard(); e.preventDefault(); } return; }
+  if (ui.progOpen && e.key === 'Escape') { ui.toggleProg(false); return; }
   if (ctx.game?.jour.classList.contains('open') && e.key === 'Escape') { ctx.game.jour.classList.remove('open'); return; }
   if (e.key === 'Escape' || e.key === 'Backspace') { ctx.game?.back(curS, ctx); return; }
   if (e.key === ' ' && !curS?.captureKeys) { e.preventDefault(); curS?.skip?.(); return; }
-  if (Q.has('debug') && (e.key === 'PageDown' || e.key === ']')) { go(cur + 1); return; }
-  if (Q.has('debug') && (e.key === 'PageUp' || e.key === '[')) { go(cur - 1); return; }
+  if (Q.has('debug') && (e.key === 'PageDown' || e.key === ']')) { ctx.next(); return; }
   if (e.key === 'j' || e.key === 'J') { ctx.game?.openJournal(); return; }
+  if ((e.key === 'm' || e.key === 'M') && ctx.game?.canMap()) { ctx.game.openMap(); return; }
   const k = e.key.toLowerCase(); if (!curS?.captureKeys) ctx.keys.add(k);
   curS?.onKey?.(ctx, e);
 });
+// every gesture anywhere (buttons, markers, the map, choices, not only the 3D canvas) resumes audio the system paused
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => { if (!audio.ac || audio.ac.state !== 'running') audio.unlock(); }, { capture: true, passive: true });
 addEventListener('keyup', (e) => { ctx.keys.delete(e.key.toLowerCase()); curS?.onKeyUp?.(ctx, e); });
 addEventListener('blur', () => ctx.keys.clear());
 let wheelAcc = 0, wheelLock = 0;
@@ -217,25 +271,35 @@ addEventListener('wheel', (e) => {
   if (curS?.player && !curS.noZoom) { if (e.ctrlKey) e.preventDefault(); curS.player.zoom(e.deltaY * (e.ctrlKey ? 4 : 1)); return; }
   if (curS?.onWheel?.(ctx, e)) return;
 }, { passive: false });
-ui.onNav = (i) => go(i);
+ui.onNav = (n) => ctx.game?.replayNight(n);
 document.getElementById('sub').addEventListener('click', () => curS?.skip?.());
-document.getElementById('again').onclick = () => { document.body.classList.remove('fin'); go(1, { force: true }); };
-document.getElementById('creditsBtn').onclick = () => ui.openCard('sources');
-ui.onNext = () => go(cur + 1);
+document.getElementById('again').addEventListener('click', () => { document.body.classList.remove('fin'); ctx.game?.restart(); });
+document.getElementById('creditsBtn').addEventListener('click', () => ui.openCard('sources'));
+document.querySelector('.mark').addEventListener('click', (e) => e.preventDefault());
+ui.onNext = () => ctx.next();
+document.getElementById('tback').addEventListener('click', (e) => { e.stopPropagation(); ctx.game?.back(curS, ctx); });
 
 // ---------- resize ----------
 function resize() {
-  W = innerWidth; H = innerHeight;
+  VP.update();
+  W = VP.w; H = VP.h;
+  DPR = fitDPR(Math.min(window.devicePixelRatio || 1, DPR, DPR_MAX)); renderer.setPixelRatio(DPR);
   renderer.setSize(W, H, false);
   const w = Math.floor(W * DPR), h = Math.floor(H * DPR);
   rtA.setSize(w, h); rtB.setSize(w, h); rtS.setSize(w, h); bloom.setSize(w, h);
   dofMat.uniforms.uRes.value.set(w, h); dofMat.uniforms.uMaxR.value = Math.round(h / 90);
   grade.uniforms.uRes.value.set(w, h);
   ctx.aspect = W / H;
-  for (const s of built.values()) { s.camera.aspect = ctx.aspect; s.camera.updateProjectionMatrix(); s.resize?.(ctx); }
+  for (const s of [curS, prev]) if (s) { s.camera.aspect = ctx.aspect; s.camera.updateProjectionMatrix(); s.resize?.(ctx); }
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 250));
 resize();
+// pause when hidden; drop the GL work if the context is lost
+let hidden = false;
+document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden) audio.ac?.suspend?.(); else { audio.ac?.resume?.(); last = performance.now(); } keepAwake(!hidden); });
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); hidden = true; document.body.classList.add('glost'); });
+canvas.addEventListener('webglcontextrestored', () => { hidden = false; document.body.classList.remove('glost'); last = performance.now(); });
 
 // ---------- loop ----------
 const g = ctx.grade, U = grade.uniforms;
@@ -247,12 +311,12 @@ function applyGrade(dt) {
   U.uVig.value += (g.vig - U.uVig.value) * k;
   U.uGrain.value += (g.grain - U.uGrain.value) * k;
   U.uOld.value += (g.old - U.uOld.value) * k;
-  U.uCA.value += (g.ca - U.uCA.value) * k;
+  U.uCA.value += (g.ca * 0.55 - U.uCA.value) * k;
   tint.setRGB(...g.tint); U.uTint.value.lerp(tint, k);
   flash.setRGB(...g.flash); U.uFlash.value.lerp(flash, 1 - Math.exp(-dt * 10));
-  bloom.strength += (g.bloom - bloom.strength) * k;
-  bloom.radius += (g.bloomR - bloom.radius) * k;
-  bloom.threshold += (g.bloomT - bloom.threshold) * k;
+  bloom.strength += (g.bloom * 0.62 - bloom.strength) * k;
+  bloom.radius += (g.bloomR * 0.8 - bloom.radius) * k;
+  bloom.threshold += (Math.min(0.97, g.bloomT + 0.06) - bloom.threshold) * k;
 }
 function draw(s, rt) {
   s.camera.aspect = ctx.aspect; s.camera.updateProjectionMatrix();
@@ -260,13 +324,14 @@ function draw(s, rt) {
   renderer.clear();
   renderer.render(s.scene, s.camera);
   const D = dofMat.uniforms, dof = s.dof || {};
-  D.uNear.value = s.camera.near; D.uFar.value = s.camera.far; D.uFocus.value = dof.focus ?? 5; D.uAper.value = Q.has('nodof') || lowFx ? 0 : (dof.aper ?? 0);
+  D.uNear.value = s.camera.near; D.uFar.value = s.camera.far; D.uFocus.value = dof.focus ?? 5; D.uAper.value = Q.has('nodof') || lowFx ? 0 : (dof.aper ?? 0) * 0.5;
   renderer.setRenderTarget(rt); renderer.render(dofScene, fsCam);
-  bloom.render(renderer, null, rt, 0, false);
+  if (bloom.enabled !== false) bloom.render(renderer, null, rt, 0, false);
 }
 let last = performance.now(), fpsAcc = 0, fpsN = 0, slow = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (hidden) return;
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (Q.has('fixed')) dt = 1 / 60;
   ctx.time += dt;
@@ -274,16 +339,16 @@ function frame(now) {
   const pf = ctx.aspect < 1 ? Math.min(1.55, 1 / Math.sqrt(ctx.aspect)) : 1; // portrait screens: widen the view
   const widen = (s) => { if (s && pf !== 1) { s.camera.userData.fov0 = s.camera.fov; s.camera.fov *= pf; s.camera.updateProjectionMatrix(); } };
   const unwiden = (s) => { if (s && s.camera.userData.fov0) { s.camera.fov = s.camera.userData.fov0; s.camera.userData.fov0 = 0; } };
+  // the outgoing scene updates first, so the incoming scene's colour grade wins during the cross-fade
+  if (prev) {
+    prev.t += dt; prev.update(dt, ctx); widen(prev);
+    mix += dt / mixDur;
+  }
   if (curS) {
     curS.t += dt;
     curS.update(dt, ctx); widen(curS);
     ui.update(dt, curS, ctx);
     ctx.game?.update(dt, curS, ctx);
-  }
-  if (prev) {
-    prev.t += dt; prev.update(dt, ctx); widen(prev);
-    mix += dt / mixDur;
-    if (mix >= 1) { unwiden(prev); prev.exit?.(ctx); prev = null; mix = 0; }
   }
   P.dx = 0; P.dy = 0;
   applyGrade(dt);
@@ -295,6 +360,8 @@ function frame(now) {
     draw(curS, rtA); U.tA.value = rtA.texture; U.uMix.value = 0;
   }
   unwiden(curS); unwiden(prev);
+  if (prev && mix >= 1) { dispose(prev); prev = null; mix = 0; }
+  document.body.classList.toggle('xfade', !!prev);
   renderer.setRenderTarget(null);
   renderer.render(fsScene, fsCam);
   fpsAcc += dt; fpsN++;
@@ -302,17 +369,17 @@ function frame(now) {
     ctx.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
     // adaptive quality: drop resolution first, then depth of field
     if (ctx.time > 4 && !Q.has('fixed')) {
-      slow = ctx.fps < 42 ? slow + 1 : 0;
-      if (slow >= 3) { slow = 0; if (DPR > 1.01) { DPR = Math.max(1, DPR - 0.25); renderer.setPixelRatio(DPR); resize(); } else if (!lowFx) { lowFx = true; } }
+      slow = ctx.fps < (LOW ? 26 : 42) ? slow + 1 : 0;
+      if (slow >= 3) { slow = 0; if (!lowFx) lowFx = true; else if (DPR > 0.8) { DPR = Math.max(0.75, DPR - 0.2); renderer.setPixelRatio(DPR); resize(); } else if (bloom.enabled !== false) { bloom.enabled = false; } }
     }
   }
 }
 
 // ---------- boot ----------
-ui.init(ctx).then(() => {
-  ctx.game = new Game(ctx);
-  const start = Q.has('scene') ? +Q.get('scene') : 0;
-  go(start, { t: Q.get('t') || 0, cut: true });
+ui.init(ctx).then(() => Game.load()).then((save) => {
+  ctx.game = new Game(ctx, save);
+  keepAwake(true);
+  ctx.game.boot(Q);
   requestAnimationFrame((t) => { last = t; frame(t); });
   window.__ready = true;
 });

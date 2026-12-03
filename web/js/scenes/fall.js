@@ -35,27 +35,48 @@ export default {
       ctx.audio.music('waltz', { gain: 0.35, verb: 0.6 }); ctx.audio.amb('crowd', { gain: 0.4 }); ch.group.position.copy(hang);
       S.say('l1', 5);
       S.later(2, (ctx) => { ctx.game.objective({ zh: '抬头看：点击那盏吊灯', en: 'Look up — click the chandelier' }); S.goal = hang.clone().add(new THREE.Vector3(0, -3, 0)); });
-      S.later(16, (ctx) => sway(ctx));
     };
     item(S, { id: 'chand', at: hang.clone().add(new THREE.Vector3(0, -2.6, 0)), hr: 2.2, reach: 99, walk: false, label: { zh: '吊灯', en: 'The chandelier' }, verb: { zh: '点击', en: 'Click' }, once: true, when: () => !S.swayT, use: (ctx) => sway(ctx) });
-    function sway(ctx) {
+    async function sway(ctx) {
       if (S.swayT) return; S.swayT = S.t; ctx.audio.sfx('rattle'); ctx.audio.sfx('rattle', { delay: 1 }); S.sayNow('sway', 4);
+      const G = ctx.game;
+      // if you stood with him on the roof, you see him up there — and can call his name
+      if (G.flag('roofStay') && !S.called) {
+        S.called = true; S.hold = true;
+        await new Promise((r) => setTimeout(r, 1600));
+        const r = await G.choice({ title: { zh: '吊灯上方，那个熟悉的影子正在解开配重的绳子。', en: 'Above the chandelier, a familiar shadow is untying the counterweight.' }, options: [
+          { id: 'call', label: { zh: '喊他的名字', en: 'Call his name' }, note: { zh: '“埃里克！”', en: '“Erik!”' } },
+          { id: 'quiet', label: { zh: '不出声', en: 'Say nothing' }, note: { zh: '他不会听你的', en: 'He would not listen' } }] });
+        S.hold = false; G.flag('called', r);
+        if (r === 'call') { G.flag('spared', true); G.rel('E', 1); S.sayNow('call', 5); }
+      }
       ctx.game.objective({ zh: '它要掉下来了！跑到左边的侧过道', en: 'It is coming down! Run to the side aisle on the left' });
       S.goal = new THREE.Vector3(-7.4, 0, 18.8);
+      // "Go" follows the aisles (never through the seats) and ends looking up at the chandelier
+      S.goTo = () => {
+        const p = Pl.pos, front = p.z < 10, zA = front ? 2.85 : 18.95, look = hang.clone().add(new THREE.Vector3(0, -2.5, 0));
+        const toAisle = () => Pl.walkTo(new THREE.Vector3(-7.25, 0, zA), () => Pl.face(look, 1));
+        if (Math.abs(p.x) <= 1.05 || Math.abs(p.z - zA) < 0.5) Pl.walkTo(new THREE.Vector3(Math.max(-0.6, Math.min(0.6, p.x)), 0, zA), toAisle); else toAisle();
+        Pl.face(look, 1);
+      };
       S.later(8, (ctx) => drop(ctx));
     }
     function drop(ctx) {
       if (S.fell > 0) return;
       S.fell = S.t; ctx.audio.stopMusic(0.4); ctx.audio.sfx('rattle'); ctx.audio.sfx('scream');
       ctx.audio.sfx('crash', { delay: 2.1 }); ctx.audio.amb(null); ctx.game.objective(null);
-      S.goal = null; const under = Math.abs(Pl.pos.x) < 5;
-      ctx.game.flag('dodged', !under);
-      S.later(2.4, (ctx) => S.sayNow(under ? 'near' : 'safe', 4));
+      const G = ctx.game;
+      // sat in his seat on the first night? then it falls nearer to you
+      S.goal = null; const zoneW = G.flag('box5') === 'stay' ? 6.4 : 5; const under = !G.flag('spared') && Math.abs(Pl.pos.x) < zoneW;
+      G.flag('dodged', !under);
+      if (under) { G.flag('hurt', true); if (G.quest('giry') === undefined) G.quest('giry', 0); }
+      S.later(2.4, (ctx) => S.sayNow(G.flag('spared') ? 'spared' : under ? 'hurt' : 'safe', 5));
       S.later(6.6, (ctx) => S.sayNow('end', 5)); S.later(11, (ctx) => ctx.next());
     }
     const look = new THREE.Vector3();
     S.update = (dt, ctx) => {
       const t = S.t, P = ctx.pointer, u = S.fell > 0 ? t - S.fell : -1;
+      if (S.hold) S.swayT = S.t - 0.01;
       if (S.fell < 0 && S.swayT) { ch.group.rotation.z = Math.sin(t * 2.3) * 0.06 * smooth(S.swayT, S.swayT + 3, t); if (Pl.pos.x < -6.5 && S.once('reach')) S.later(0.6, drop); }
       let house = 1, lit = 1, flash = 0, shake = 0;
       if (u < 0) {
@@ -86,8 +107,16 @@ export default {
         embers.material.opacity = h > 0 ? 0.5 * Math.exp(-h * 0.3) : 0;
       }
       ch.setLit(lit, t); A.setHouse(house); lights.forEach((l) => (l.intensity = 16 * house)); wash.intensity = 60 * house;
-      if (u >= 0 && u < 2.1) Pl.shot({ look: ch.group.position.clone().add(new THREE.Vector3(0, -2, 0)), speed: 4, fov: 56 });
-      if (u > 3 && S.once('rel')) Pl.shot(null);
+      // the classic shot: follow it down, hold on the crash, then hand the view back facing the stage
+      // a fixed vantage halfway down the left aisle, raised above the seat backs, whatever route you ran:
+      // the chandelier comes down over the stalls and smashes onto the stage in full view
+      const VANT = new THREE.Vector3(-6.7, 2.75, 11.5);
+      if (u >= 0 && u < 2.1) Pl.shot({ pos: VANT, look: ch.group.position.clone().add(new THREE.Vector3(0, -1.5, 0)), speed: 3.5, fov: 60 });
+      else if (u >= 2.1 && u < 30) Pl.shot({ pos: VANT, look: land.clone().add(new THREE.Vector3(0, -1.0, 0)), speed: 2.5, fov: 56 });
+      if (u > 30 && S.once('rel')) {
+        if (Pl.pos.x < -6.4) Pl.pos.set(-7.0, 0, 11.5);
+        Pl.face(land.clone().add(new THREE.Vector3(0, -1.0, 0)), 1); Pl.yaw = Pl.lookYaw; Pl.pitch = Pl.lookPitch; Pl.shot(null);
+      }
       Pl.update(dt, ctx.keys); S.tickKit(dt, ctx);
       camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
       S.dof = { focus: 6, aper: 0.12 };

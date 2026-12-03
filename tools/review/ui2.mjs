@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const [, , mobile = '0'] = process.argv;
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const opts = mobile === '1' ? { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 810 } };
+const p = await b.newPage(opts);
+const errs = []; p.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n')[1]));
+const tag = mobile === '1' ? 'm' : 'd';
+await p.goto('http://127.0.0.1:8797/?scene=thinkofme&night=1&t=7&fixed&lang=zh', { waitUntil: 'load' });
+await p.waitForFunction(() => window.__ready, null, { timeout: 30000 }); await p.waitForTimeout(3500);
+await p.screenshot({ path: `shots/${tag}_box5.jpg`, type: 'jpeg', quality: 78 });
+await p.evaluate(() => { const g = window.__ctx.game; g.help.classList.remove('open'); g.s.help = true; g.s.ever = { auction: ['bid'], box5: ['leave', 'stay'], mirror: ['take'], unmask: ['leave'], roof: ['stay'], redDeath: ['follow'] }; g.s.flags.box5 = 'leave'; g.s.everItems = ['musicbox', 'page1', 'fan']; g.s.everQuests = ['salary']; g.s.endings = ['mask']; g.ending('box'); });
+await p.waitForTimeout(2600); await p.screenshot({ path: `shots/${tag}_end.jpg`, type: 'jpeg', quality: 78 });
+await p.evaluate(() => window.__ctx.game.openTree('box')); await p.waitForTimeout(800); await p.screenshot({ path: `shots/${tag}_tree.jpg`, type: 'jpeg', quality: 78 });
+await p.evaluate(() => { const g = window.__ctx.game; g.tree.classList.remove('open'); g.endEl.classList.remove('open'); g.s.night = 1; g.s.mainDone = false; g.openMap(); }); await p.waitForTimeout(900); await p.screenshot({ path: `shots/${tag}_map.jpg`, type: 'jpeg', quality: 78 });
+await p.evaluate(() => { const g = window.__ctx.game; g.closeMap(); g.openHelp(true); }); await p.waitForTimeout(700); await p.screenshot({ path: `shots/${tag}_help.jpg`, type: 'jpeg', quality: 78 });
+console.log(tag, errs.length ? errs.join('\n') : 'no errors');
+await b.close();

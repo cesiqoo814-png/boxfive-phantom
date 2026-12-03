@@ -1,6 +1,13 @@
 // Web Audio engine: sample cues (public-domain recordings) + synthesized organ, music box, pads and SFX.
 // Licensed tracks can replace any cue: put files in audio/ and list them in audio/override.json {"cueName": "file.mp3"}.
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// XHS offline build (tools/xhs): audio ships as base64 chunk scripts audio/<file stem>.js that fill window.PHO_AUDIO[<stem>];
+// each chunk is injected the first time its cue is needed. The web build never defines PHO_AUDIO and keeps using fetch().
+const packed = (url) => {
+  const P = window.PHO_AUDIO, key = url.replace(/^.*\//, '').replace(/\.\w+$/, '');
+  return (P[key] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'audio/' + key + '.js'; s.onload = () => { s.remove(); ok(); }; s.onerror = no; document.head.appendChild(s); }))
+    .then(() => { const b = atob(P[key]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; });
+};
 
 export class Audio {
   constructor() {
@@ -8,7 +15,10 @@ export class Audio {
     this.tracks = {}; this.pending = [];
   }
   unlock() {
-    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
+    // iOS: play as media (not ringer audio) so the silent switch does not mute the piece (Safari / WKWebView 16.4+)
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    // the system suspends / interrupts audio (background, a call, screen lock): any later gesture brings it back
+    if (this.ac) { if (this.ac.state !== 'running') { try { const r = this.ac.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const ac = this.ac = new AC({ latencyHint: 'interactive' });
     this.master = ac.createGain(); this.master.gain.value = this.on ? 1 : 0;
@@ -23,6 +33,7 @@ export class Audio {
     this.hall = ac.createConvolver(); this.hall.buffer = this.ir(6.5, 2.8);
     this.hallG = ac.createGain(); this.hallG.gain.value = 0.7; this.hall.connect(this.hallG).connect(this.master);
     this.ready = true;
+    if (window.PHO_AUDIO_MANIFEST) { this.tracks = { ...window.PHO_AUDIO_MANIFEST }; this.tracksLoaded = true; for (const f of this.pending.splice(0)) f(); return; }
     fetch('audio/manifest.json').then((r) => r.ok ? r.json() : {}).catch(() => ({}))
       .then((m) => fetch('audio/override.json').then((r) => r.ok ? r.json() : {}).catch(() => ({})).then((o) => {
         this.tracks = { ...m, ...o }; this.tracksLoaded = true;
@@ -41,7 +52,7 @@ export class Audio {
     return b;
   }
   async buf(url) {
-    if (!this.buffers.has(url)) this.buffers.set(url, fetch(url).then((r) => r.arrayBuffer()).then((a) => this.ac.decodeAudioData(a)).catch(() => null));
+    if (!this.buffers.has(url)) this.buffers.set(url, (window.PHO_AUDIO ? packed(url) : fetch(url).then((r) => r.arrayBuffer())).then((a) => this.ac.decodeAudioData(a)).catch(() => null));
     return this.buffers.get(url);
   }
   // ---------- music cues ----------
@@ -57,17 +68,23 @@ export class Audio {
     const vol = o.gain ?? (t?.gain ?? 0.8);
     g.gain.setTargetAtTime(vol, this.now, (o.fadeIn ?? 1.5) / 3);
     if (t) {
+      if (window.PHO_AUDIO) for (const k of Object.values(this.tracks)) { const u = 'audio/' + (k.file || k); if (u !== 'audio/' + (t.file || t)) this.buffers.delete(u); }
       this.buf('audio/' + (t.file || t)).then((b) => {
         if (!b || this.cur !== cur) return;
         const s = this.ac.createBufferSource(); s.buffer = b; s.loop = o.loop ?? t.loop ?? true;
         if (t.loopStart != null) { s.loopStart = t.loopStart; s.loopEnd = t.loopEnd || b.duration; }
         s.connect(g); s.start(this.now + 0.05, o.offset ?? t.offset ?? 0); cur.nodes.push(s);
+        // a one-shot cue that runs out hands over to the scene's quiet bed, so the music never just stops
+        if (!s.loop) s.onended = () => { if (this.cur === cur && this.bed && this.bed[0] !== name) this.music(this.bed[0], { gain: this.bed[1], fadeIn: 5 }); };
       });
     } else if (SYNTH[name]) {
       SYNTH[name](this, g, this.now + 0.1, cur);
     }
     return cur;
   }
+  // bed: the quiet loop a scene falls back to (and plays on free visits)
+  setBed(name, gain = 0.4) { this.bed = name ? [name, gain] : null; }
+  playBed() { if (this.bed) this.music(this.bed[0], { gain: this.bed[1], fadeIn: 4 }); }
   stopMusic(fade = 2) {
     const c = this.cur; if (!c) return; this.cur = null;
     c.dead = true;

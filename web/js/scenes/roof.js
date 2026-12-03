@@ -96,32 +96,42 @@ export default {
     const hemi = new THREE.HemisphereLight(0x3a4458, 0x101014, 0.18); scene.add(hemi);
 
     const S = { scene, camera, hotspots: [], blown: -1 };
+    const roam = ctx.visit?.mode === 'roam', G = ctx.game;
+    if (roam) { raoul.visible = false; ph.visible = false; r.visible = false; }
     const Pl = explorer(S, camera, { pos: [3.2, 0, 4.5], yaw: 0.25, eye: 1.62, speed: 2.0, bounds: [{ rect: [-6.5, -11.9, 9.5, 6.5] }] });
     floorPlane(S, 26, 22, 0, -4, 0);
     item(S, { id: 'apollo', at: apex.clone().add(new THREE.Vector3(0.2, 6.8, 0)), hr: 1.2, reach: 99, card: 'apollo' });
-    item(S, { id: 'raoul', at: [0.3, 1.6, -3.0], hr: 0.5, reach: 3.5, card: 'raoul' });
-    item(S, { id: 'hive', at: [7.9, 0.75, -10.6], hr: 0.6, reach: 2.4, letter: 'l6', once: true, label: { zh: '蜂箱', en: 'The beehives' } });
+    if (!roam) item(S, { id: 'raoul', at: [0.3, 1.6, -3.0], hr: 0.5, reach: 3.5, card: 'raoul' });
+    item(S, { id: 'hive', at: [7.9, 0.75, -10.6], hr: 0.6, reach: 2.4, letter: 'l6', once: true, when: () => !roam || !G.s.letters.includes('l6'), label: { zh: '蜂箱', en: 'The beehives' } });
+    // footprints in the snow behind you (free visits)
+    const prints = [], printGeo = new THREE.CircleGeometry(0.07, 10), printMat = new THREE.MeshBasicMaterial({ color: 0x1a2030, transparent: true, opacity: 0.55, depthWrite: false });
+    let lastPrint = null, foot = 0;
+    if (roam) {
+      item(S, { id: 'lyre', at: apex.clone().add(new THREE.Vector3(0.6, 5.6, 0.4)), hr: 0.8, reach: 99, label: { zh: '阿波罗的竖琴', en: 'Apollo’s lyre' }, verb: { zh: '拨一下', en: 'Pluck it' }, use: (ctx, it) => {
+        it.done = false; S.sayNow('lyre', 6); const n = ctx.audio.now; [62, 66, 69, 74, 78].forEach((m, i) => ctx.audio.pad([m], n + i * 0.18, 2.4, 0.05, ctx.audio.sfxBus, { att: 0.01, rel: 2.2, lp: 3200 })); ctx.audio.sfx('wind', { v: 0.2 });
+      } });
+      item(S, { id: 'page3', at: new THREE.Vector3(-5.3, 0.55, -10.9), hr: 0.3, gs: 0.12, reach: 2.2, quest: true, label: { zh: '雕像底座的缝', en: 'A crack in the plinth' }, verb: { zh: '伸手摸摸', en: 'Reach in' }, once: true, when: () => !G.has('page3'), use: (ctx) => { G.page('page3'); S.sayNow('page', 5); } });
+    }
     item(S, { id: 'bees', at: [8.6, 0.9, -10.4], hr: 0.4, reach: 2.6, card: 'bees', gs: 0.14 });
-    item(S, { id: 'tele', at: [4.2, 1.45, -11.6], hr: 0.4, reach: 2.2, label: { zh: '望远镜', en: 'The telescope' }, verb: { zh: '看看巴黎', en: 'Look at Paris' }, card: 'noeiffel', use: (ctx) => { S.scope = true; Pl.shot({ look: [26, 4, -70], fov: 14, speed: 2 }); } });
-    item(S, { id: 'rose', at: roseHit.position.clone().add(new THREE.Vector3(0, 0.1, 0)), hr: 0.55, walk: false, reach: 2.4, label: { zh: '雪地里的玫瑰', en: 'A rose in the snow' }, verb: { zh: '拾起它', en: 'Pick it up' }, once: true, use: (ctx) => blow(ctx) });
+    item(S, { id: 'tele', at: [4.2, 1.45, -11.6], hr: 0.4, reach: 2.2, label: { zh: '望远镜', en: 'The telescope' }, verb: { zh: '看看巴黎', en: 'Look at Paris' }, card: 'noeiffel', use: (ctx) => { S.scope = true; Pl.shot({ look: [26, 4, -70], fov: 14, speed: 2 }); S.later(1.4, () => { if (S.scope) S.sayNow('scope', 7); }); } });
+    item(S, { id: 'rose', at: roseHit.position.clone().add(new THREE.Vector3(0, 0.1, 0)), hr: 0.55, walk: false, reach: 2.4, label: { zh: '雪地里的玫瑰', en: 'A rose in the snow' }, verb: { zh: '拾起它', en: 'Pick it up' }, once: true, when: () => !roam, use: (ctx) => blow(ctx) });
     S.onUp = (ctx, e, click) => { if (S.scope && click) { S.scope = false; Pl.shot(null); return true; } return false; };
-    zone(S, [-4.6, 0, -9.6], 2.8, (ctx) => meet(ctx));
+    if (!roam) zone(S, [-4.6, 0, -9.6], 2.8, (ctx) => meet(ctx));
     async function meet(ctx) {
       if (S.met) return; S.met = true; S.goal = null; ctx.game.objective(null); Pl.locked = true; Pl.shot({ look: ph.position.clone().add(new THREE.Vector3(0, 1.6, 0)), fov: 30, speed: 1.4 });
       S.sayNow('found', 5); await new Promise((r) => setTimeout(r, 2800));
       const r = await ctx.game.choice({ title: { zh: '雕像底下，他一个人站在雪里。', en: 'At the foot of the statue, he stands alone in the snow.' }, options: [
         { id: 'stay', label: { zh: '走过去，陪他站一会儿', en: 'Go and stand beside him' }, note: { zh: '什么也不说', en: 'Say nothing' } },
         { id: 'go', label: { zh: '假装没看见', en: 'Pretend you did not see' }, note: { zh: '回到那对恋人身边', en: 'Go back to the lovers' } }] });
-      ctx.game.flag('roof', r); ctx.game.favor(r === 'stay' ? 1 : 0);
+      ctx.game.flag('roof', r); if (r === 'stay') { ctx.game.rel('E', 1); ctx.game.flag('roofStay', true); } else { ctx.game.rel('R', 1); ctx.game.flag('knowsEngagement', true); }
       S.sayNow(r === 'stay' ? 'stayed' : 'left', 6); Pl.shot(null); Pl.locked = false;
       ctx.game.objective({ zh: '雪地里有一枝玫瑰：点击拾起', en: 'There is a rose in the snow — click to pick it up' }); S.goal = roseHit.position.clone();
-      S.later(40, (ctx) => { if (S.blown < 0) blow(ctx); });
     }
     S.enter = (ctx) => {
+      if (roam) { ctx.audio.stopMusic(2); ctx.audio.amb('windrec', { gain: 0.6 }); S.say('r1', 6); S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 想去别处就打开地图', en: 'Look around — open the map to go elsewhere' })); return; }
       ctx.audio.music('roof', { gain: 0.8, verb: 0.4 }); ctx.audio.amb('windrec', { gain: 0.6 });
       S.say('l1', 7); S.say('l2', 8.5); S.say('l3', 6);
       S.later(4, (ctx) => { ctx.game.objective({ zh: '雕像下的阴影里好像有人：走过去', en: 'Someone is in the shadow under the statue — go there' }); S.goal = new THREE.Vector3(-4.6, 0, -9.6); });
-      S.later(55, (ctx) => meet(ctx));
     };
     function blow(ctx) { if (S.blown > 0) return; S.goal = null; S.blown = S.t; ctx.game.objective(null); ctx.audio.sfx('wind'); ctx.audio.stopMusic(3); ctx.audio.sfx('scream', { delay: 2.2 }); S.later(2, (ctx) => S.sayNow('heard', 6)); S.later(9, (ctx) => ctx.next()); }
     S.update = (dt, ctx) => {
@@ -135,6 +145,13 @@ export default {
         sn.material.uniforms.uWind.value = 0.4 + smooth(0, 3, u) * 2.5;
       }
       Pl.update(dt, ctx.keys); S.tickKit(dt, ctx); tickZones(S, ctx);
+      if (roam) { // leave footprints
+        const p = Pl.pos; if (!lastPrint || Math.hypot(p.x - lastPrint.x, p.z - lastPrint.z) > 0.42) {
+          const f = new THREE.Mesh(printGeo, printMat); f.rotation.x = -Math.PI / 2; f.scale.set(0.8, 1.4, 1); const side = (foot++ % 2 ? 1 : -1) * 0.1;
+          f.position.set(p.x + Math.cos(Pl.yaw) * side, 0.012, p.z - Math.sin(Pl.yaw) * side); f.rotation.z = Pl.yaw; scene.add(f); prints.push(f); lastPrint = p.clone();
+          if (prints.length > 160) scene.remove(prints.shift());
+        }
+      }
       S.dof = { focus: S.scope ? 60 : 5, aper: 0.15 };
       sky.material.uniforms.uTime.value = t;
       tick(scene, t, dt);

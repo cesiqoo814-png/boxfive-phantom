@@ -113,6 +113,7 @@ export default {
       for (let dy = -2; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = gx + dx, yy = gy + dy; if (xx >= 0 && xx < 16 && yy >= 0 && yy < 28 && !grid[yy * 16 + xx]) { grid[yy * 16 + xx] = 1; cover++; } }
     }
     const S = { scene, camera, hotspots: [], opened: -1 };
+    const roam = ctx.visit?.mode === 'roam', G = ctx.game, N = ctx.visit?.night || 1;
     const P = explorer(S, camera, { pos: [0.2, 0, 4.2], yaw: 0, eye: 1.6, speed: 1.8, bounds: [{ rect: [-2.6, 0.75, 2.6, 4.6] }, { rect: [-0.5, -3.5, 0.5, 0.8] }] });
     floorPlane(S, 9, 6, 0, 2.5, 0); floorPlane(S, 2, 8, 0, -4, 0);
     const vio = violin(); vio.position.set(-1.75, 0.84, 0.3); vio.rotation.set(-Math.PI / 2 + 0.1, 0, 0.5); scene.add(vio);
@@ -122,22 +123,35 @@ export default {
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), gold()); knob.position.set(-1.55, 0.68, 0.63); scene.add(knob);
     item(S, { id: 'violin', at: [-1.75, 0.9, 0.35], hr: 0.25, reach: 1.8, card: 'violin' });
     item(S, { id: 'flowers', at: [1.45, 1.15, 0.25], hr: 0.25, reach: 1.8, card: 'lotte' });
-    item(S, { id: 'drawer', at: [-1.55, 0.7, 0.66], hr: 0.2, reach: 1.6, letter: 'l3', once: true, label: { zh: '化妆台抽屉', en: 'Dressing-table drawer' }, verb: { zh: '拉开', en: 'Open it' }, use: () => { drawer.position.z += 0.18; knob.position.z += 0.18; } });
+    if (roam) {
+      ph.visible = false; phCandle.visible = false;
+      const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.11, 14), new THREE.MeshPhysicalMaterial({ color: 0x8a6ab0, roughness: 0.05, transmission: 0.6, thickness: 0.05, clearcoat: 1 })); bottle.position.set(1.72, 0.865, 0.46); scene.add(bottle);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5a1a20, roughness: 0.5 })); bulb.position.set(1.78, 0.9, 0.46); scene.add(bulb);
+      let lit = true;
+      item(S, { id: 'card', at: [1.5, 1.0, 0.36], hr: 0.12, gs: 0.1, reach: 1.6, label: { zh: '花束上的卡片', en: 'The card on the bouquet' }, verb: { zh: '读一读', en: 'Read it' }, use: (ctx, it) => { it.done = false; S.sayNow('card', 7); } });
+      item(S, { id: 'candles', at: [-1.35, 1.1, 0.42], hr: 0.2, gs: 0.12, reach: 1.8, label: { zh: '化妆台上的蜡烛', en: 'Candles on the table' }, verb: { zh: '点亮 / 吹灭', en: 'Light / snuff' }, use: (ctx, it) => {
+        it.done = false; lit = !lit; fl.visible = lit; cl.intensity = lit ? 4 : 0.4; cr.intensity = lit ? 4 : 0.4; ctx.audio.sfx(lit ? 'match' : 'blowout', { v: 0.4 }); if (lit) S.sayNow('candle', 4);
+      } });
+      item(S, { id: 'scent', at: [1.75, 0.92, 0.46], hr: 0.1, gs: 0.08, reach: 1.6, label: { zh: '香水瓶', en: 'Scent bottle' }, verb: { zh: '按一下', en: 'Press it' }, use: (ctx, it) => { it.done = false; S.sayNow('scent', 5); ctx.audio.sfx('whoosh', { dur: 0.6, f0: 3000, f1: 5000, f2: 3500, v: 0.05 }); } });
+      if (N >= 2) item(S, { id: 'page2', at: [-1.95, 0.88, 0.45], hr: 0.12, gs: 0.1, reach: 1.6, quest: true, label: { zh: '小提琴盒', en: 'The violin case' }, verb: { zh: '摸一摸衬里', en: 'Feel the lining' }, once: true, when: () => !G.has('page2'), use: (ctx) => { G.page('page2'); S.sayNow('page', 5); } });
+    }
+    item(S, { id: 'drawer', at: [-1.55, 0.7, 0.66], hr: 0.2, reach: 1.6, letter: 'l3', once: true, when: () => !roam || !G.s.letters.includes('l3'), label: { zh: '化妆台抽屉', en: 'Dressing-table drawer' }, verb: { zh: '拉开', en: 'Open it' }, use: () => { drawer.position.z += 0.18; knob.position.z += 0.18; } });
     item(S, { id: 'rose', at: [1.0, 0.86, 0.42], hr: 0.15, reach: 1.6, card: 'rose' });
     item(S, { id: 'angel', at: [-0.9, MY + H + 0.15, 0.1], hr: 0.2, reach: 3, card: 'angel' });
     item(S, { id: 'trick', at: [0.8, MY + H * 0.62, 0.1], hr: 0.2, reach: 3, card: 'mirrortrick', when: () => S.t > 9 });
     S.enter = (ctx) => {
+      if (roam) { ctx.audio.stopMusic(2); ctx.audio.amb('candles'); S.say('r1', 6); S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 想去别处就打开地图', en: 'Look around — open the map to go elsewhere' })); return; }
       ctx.audio.music('angel', { gain: 0.8, verb: 0.5 }); ctx.audio.amb('candles');
       S.say('l1', 7); S.say('l2', 7); S.say('l3', 6);
       S.later(3, (ctx) => { ctx.game.objective({ zh: '走到镜子前，在镜面上来回移动鼠标（或点击）擦掉雾气', en: 'Go up to the mirror and move the mouse over it (or click) to wipe the mist' }); S.goal = new THREE.Vector3(0, 0, 1.4); });
-      S.later(40, (ctx) => { if (!S.asked) { S.asked = true; S.wiped = S.t; cover = 999; choose(ctx); } });
     };
     S.onUp = (ctx, e, click) => { if (!click || S.asked) return false; const h = ctx.pick(camera, [glass]); if (h) { for (let k = 0; k < 6; k++) paint(Math.min(1, Math.max(0, h.uv.x + (Math.random() - 0.5) * 0.3)), Math.min(1, Math.max(0, h.uv.y + (Math.random() - 0.5) * 0.25))); return true; } return false; };
     async function choose(ctx) {
       const r = await ctx.game.choice({ title: { zh: '镜子里的人向她伸出了手。', en: 'The man in the mirror holds out his hand.' }, options: [
         { id: 'take', label: { zh: '握住他的手', en: 'Take his hand' }, note: { zh: '跟着那个声音走', en: 'Follow the voice' } },
         { id: 'raoul', label: { zh: '喊劳尔', en: 'Call for Raoul' }, note: { zh: '他就在门外', en: 'He is just outside the door' } }] });
-      ctx.game.flag('mirror', r); ctx.game.favor(r === 'take' ? 1 : 0);
+      ctx.game.flag('mirror', r);
+      if (r === 'take') { ctx.game.rel('E', 1); ctx.game.rel('C', 1, true); } else { ctx.game.rel('R', 1); ctx.game.rel('C', -1, true); ctx.game.flag('raoulAlly', true); }
       S.chosen = true; S.opened = S.t; ctx.audio.sfx('glass', { n: 20, spread: 1.5, v: 0.05 }); ctx.audio.sfx('whoosh', { dur: 3, v: 0.3 });
       S.sayNow(r === 'take' ? 'take' : 'raoul', 6);
       ctx.game.objective({ zh: '穿过镜子：一直往前走', en: 'Step through the mirror — walk straight ahead' }); S.goal = new THREE.Vector3(0, 0, 0.1);
@@ -147,14 +161,18 @@ export default {
       const t = S.t, P = ctx.pointer, Pl = S.player;
       // wipe with the pointer (hover or drag)
       const near = Math.hypot(Pl.pos.x, Pl.pos.z - 0) < 2.8;
+      if (roam) { // the mist slowly closes over what you wrote
+        if (Math.floor(t * 10) % 3 === 0) { wg.fillStyle = 'rgba(0,0,0,0.012)'; wg.fillRect(0, 0, 256, 448); wipeTex.needsUpdate = true; }
+        if (cover > 60 && S.once('write')) S.sayNow('write', 5);
+      }
       if (S.opened < 0 && !S.asked && near && (Math.abs(P.x - lastP.x) + Math.abs(P.y - lastP.y) > 0.002)) {
         lastP.set(P.x, P.y);
         const h = ctx.pick(camera, [glass]); if (h) { paint(h.uv.x, h.uv.y); if (Math.random() < 0.08) ctx.audio.sfx('whoosh', { dur: 0.5, f0: 2000, f1: 3500, f2: 2500, v: 0.04 }); }
       }
       if (ctx.Q.get('ph') === 'open' && S.opened < 0 && t > 4) cover = 999;
       const frac = cover / (16 * 28);
-      const behindLit = smooth(5, 9, t);
-      if (S.opened < 0 && !S.asked && frac > 0.22) { S.asked = true; S.wiped = t; ctx.game.objective(null); S.goal = null; S.later(2.5, choose); }
+      const behindLit = roam ? 0 : smooth(5, 9, t);
+      if (!roam && S.opened < 0 && !S.asked && frac > 0.22) { S.asked = true; S.wiped = t; ctx.game.objective(null); S.goal = null; S.later(2.5, choose); }
       const op = S.opened > 0 ? smooth(S.opened, S.opened + 3, t) : 0;
       glassMat.uniforms.uBehind.value = behindLit; glassMat.uniforms.uOpen.value = op; glassMat.uniforms.uTime.value = t;
       ph.userData.dis(1 - smooth(5, 9, t));

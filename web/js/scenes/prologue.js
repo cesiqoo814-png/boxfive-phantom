@@ -135,7 +135,7 @@ export default {
         S.later(5.5, async (ctx) => {
           const r = await ctx.game.choice({ title: { zh: '“665 号，起拍三十法郎。”', en: '“Lot 665. Thirty francs to start.”' }, sub: { zh: '轮椅上的老先生正要举牌。', en: 'The old man in the wheelchair is raising his paddle.' },
             options: [{ id: 'bid', label: { zh: '举牌出价', en: 'Raise your paddle' }, note: { zh: '把它带走', en: 'Take it home' } }, { id: 'let', label: { zh: '让给他', en: 'Let him have it' }, note: { zh: '它本来就该是他的', en: 'It was always his' } }] });
-          ctx.game.flag('boughtBox', r === 'bid'); S.sayNow(r === 'bid' ? 'bought' : 'letgo', 6);
+          ctx.game.flag('auction', r); if (r === 'bid') ctx.game.give('musicbox'); else ctx.game.flag('oldRaoul', true); S.sayNow(r === 'bid' ? 'bought' : 'letgo', 6);
         });
       }
     }
@@ -181,7 +181,6 @@ export default {
       }
       P.update(dt, ctx.keys);
       S.tickKit(dt, ctx); tickZones(S, ctx);
-      S.hint = t > 2 && t < 14 && S.phase === 'explore' ? 'move' : null;
       S.dof = { focus: 4, aper: 0.12 };
       A.setHouse(house); A.giltMat.envMapIntensity = 0.25 + house * 1.0;
       houseLights.forEach((l) => (l.intensity = house * 16)); stageWash.intensity = house * 40;

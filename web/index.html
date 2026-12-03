@@ -10,19 +10,22 @@
 <meta property="og:image" content="og.jpg">
 <meta name="theme-color" content="#050403">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/NotoSerifSC-sub.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }</script>
 </head>
 <body data-lang="both">
+<div id="app">
 <canvas id="gl"></canvas>
 
 <div id="hots"></div>
 
 <header id="top">
-  <a class="mark" href="#" onclick="return false"><b>BOX FIVE</b><span>五号包厢</span></a>
+  <a class="mark" href="#"><b>BOX FIVE</b><span>五号包厢</span></a>
   <nav>
     <div class="lang"><button data-setlang="zh">中</button><button data-setlang="both">双</button><button data-setlang="en">EN</button></div>
     <button id="snd" title="Sound"><i></i><i></i><i></i><i></i></button>
+    <button id="mapBtn"><span data-t="ui.map"></span></button>
     <button id="progBtn"><span data-t="ui.programme"></span></button>
   </nav>
 </header>
@@ -51,7 +54,6 @@
     <div class="ph" data-t="ui.programme"></div>
     <div class="pt">The Phantom of the Opera</div>
     <ol></ol>
-    <div class="pf"><span data-t="ui.box"></span> <a href="https://agent.space/" target="_blank" rel="noopener">agent.space ↗</a></div>
   </div>
 </section>
 
@@ -68,13 +70,29 @@
       <div><b data-t="ui.c2k"></b><span data-t="ui.c2v"></span></div>
       <div><b data-t="ui.c3k"></b><span data-t="ui.c3v"></span></div>
     </div>
-    <div class="ticket">
-      <div class="tl"><i>ADMIT ONE</i><b>LOGE Nº 5</b><span data-t="ui.ticketSub"></span></div>
-      <a class="tr" href="https://agent.space/" target="_blank" rel="noopener"><i data-t="ui.boxOffice"></i><b>agent.space</b></a>
-    </div>
     <div class="pbb"><button id="again" data-t="ui.again"></button><button id="creditsBtn" data-t="ui.credits"></button></div>
   </div>
 </section>
+
+<section id="map">
+  <div class="mwrap">
+    <div class="mhead"><div class="mk"></div><h2 class="mt"></h2><div class="ms"></div><div class="mguide"></div></div>
+    <div class="mbody">
+      <div class="msvg"></div>
+      <aside class="mside"><div class="mev"></div><div class="mloc"></div><div class="mrel"></div></aside>
+    </div>
+    <div class="mleg"></div>
+    <button class="mx" aria-label="close">×</button>
+  </div>
+</section>
+
+<section id="night"><div class="nk"></div><div class="nt"></div><div class="ns"></div><div class="nl"></div></section>
+
+<div id="tctl">
+  <button id="tback" aria-label="back"><span data-t="ui.back"></span></button>
+  <div id="tkeys"></div>
+</div>
+</div>
 
 <script type="module" src="js/main.js"></script>
 </body>

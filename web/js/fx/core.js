@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { TIER } from '../platform.js';
+const LOWT = TIER === 'low';
 import { NOISE } from '../glsl.js';
 
 export const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
@@ -44,12 +46,14 @@ export function glowTex() {
   GLOW = new THREE.CanvasTexture(c); return GLOW;
 }
 export function glow(color = 0xffb060, size = 1, intensity = 1) {
+  size *= 0.78; intensity *= 0.8; // v5.1: smaller, softer halos everywhere
   const m = new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(color).multiplyScalar(intensity), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
   const s = new THREE.Sprite(m); s.scale.setScalar(size); return s;
 }
 
 // ---------- dust motes, brighter inside light cones ----------
 export function dust(n, box, o = {}) {
+  n = Math.round(n * (LOWT ? 0.45 : 0.7));
   const g = new THREE.BufferGeometry();
   const p = new Float32Array(n * 3), r = new Float32Array(n);
   for (let i = 0; i < n; i++) { p[i * 3] = rnd(box.min.x, box.max.x); p[i * 3 + 1] = rnd(box.min.y, box.max.y); p[i * 3 + 2] = rnd(box.min.z, box.max.z); r[i] = Math.random(); }

@@ -3,12 +3,20 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildFigure, figureMesh } from './figure.js';
 import * as F from '../figures.js';
+import { TIER } from '../platform.js';
 
 // Characters are the original vector "light figures": an SVG drawing sampled into particles, always turned to face the camera.
 // (The 3D MakeHuman version lives in archive-v3/.) GLB loading stays for props such as the mask and the dust sheet.
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
-export const loadGLB = (url) => { if (!cache.has(url)) cache.set(url, new Promise((res, rej) => loader.load(url, res, undefined, rej))); return cache.get(url); };
+// XHS offline build (tools/xhs): GLBs ship decoded (no meshopt/WASM) as base64 chunk scripts glb/<file stem>.js that fill window.PHO_GLB[<stem>];
+// the chunk is injected on first use. The web build never defines PHO_GLB and keeps loading the .glb URL.
+const packedGLB = (url) => {
+  const P = window.PHO_GLB, key = url.replace(/^.*\//, '').replace(/\.\w+$/, '');
+  return (P[key] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'glb/' + key + '.js'; s.onload = () => { s.remove(); ok(); }; s.onerror = no; document.head.appendChild(s); }))
+    .then(() => new Promise((res, rej) => { const b = atob(P[key]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); delete P[key]; loader.parse(u.buffer, '', res, rej); }));
+};
+export const loadGLB = (url) => { if (!cache.has(url)) cache.set(url, window.PHO_GLB ? packedGLB(url) : new Promise((res, rej) => loader.load(url, res, undefined, rej))); return cache.get(url); };
 export const preloadActor = () => {};
 
 const GLOW = { mode: 'glow', size: 2.1, rimK: 0.9, silA: 0.3 };
@@ -46,11 +54,11 @@ export function actor(name, o = {}) {
     pivot.updateMatrixWorld(true);
   }
   function build() {
-    const bo = { res: look.res ?? 900, count: o.count ?? look.count, height: look.h, wLine: look.wLine, wHi: look.wHi, wSpark: look.wSpark };
+    const bo = { res: TIER === 'low' ? Math.min(look.res ?? 900, 800) : (look.res ?? 900), count: Math.round((o.count ?? look.count) * (TIER === 'low' ? 0.45 : 1)), height: look.h, wLine: look.wLine, wHi: look.wHi, wSpark: look.wSpark };
     const mine = svg;
     buildFigure(mine, bo).then((d) => {
       if (mine !== svg) return;
-      const mo = { ...look, ...tone, ...(tintC ? { color: tintC, lineColor: tintC.clone().lerp(new THREE.Color(0xffffff), 0.45) } : {}), form: 1 };
+      const mo = { ...look, ...tone, ...(o.intensity != null ? { intensity: o.intensity } : {}), ...(tintC ? { color: tintC, lineColor: tintC.clone().lerp(new THREE.Color(0xffffff), 0.45) } : {}), form: 1 };
       if (fig) { pivot.remove(fig); fig.traverse((c) => { c.geometry?.dispose(); c.material?.dispose?.(); }); }
       fig = figureMesh(d, mo); pivot.add(fig);
       fig.traverse((c) => { if (c.isMesh || c.isPoints) c.onBeforeRender = face; });
