@@ -9,7 +9,7 @@ export const EDL = [['a01', 72], ['a02', 93], ['a05', 39], ['a06', 32], ['a07', 
 { const M = process.env.MAP || '2', i = EDL.findIndex((c) => c[0] === 'd01');
   if (M === '2') EDL.splice(i, 3, ['map2', 133]); else EDL.splice(i, 1, ['map' + M, 61]);
   const c = EDL.findIndex((x) => x[0] === 'c01'); EDL.splice(c, 2, ['c01', 156]);
-  EDL[EDL.length - 1] = ['e06', 165]; EDL.push(['g01', 150], ['blk105', 105]); }
+  EDL[EDL.length - 1] = ['e06', 110]; EDL.push(['g01', 150], ['sign' + (process.env.SIGN || '2'), 120]); }
 const total = EDL.reduce((a, c) => a + c[1], 0);
 if (process.argv[1].endsWith('build.mjs')) {
   const [, , name = 'cut', mode = 'final'] = process.argv;

@@ -1,7 +1,7 @@
 # Sound for the trailer: the Toccata cut to the picture, the Phantom's English voice-over, a few effects.
 # usage: python mix.py [A|B]   → audio/mix.wav (48 kHz stereo) + a level report
 import sys, numpy as np, soundfile as sf, scipy.signal as sg
-R = '/Users/rentamac/Documents/boxfive-trailer/'; SR = 48000; DUR = 3527 / 30; SH = 19 / 30; TITLE_END = 3272 / 30; VOICE = sys.argv[1] if len(sys.argv) > 1 else 'A'
+R = '/Users/rentamac/Documents/boxfive-trailer/'; SR = 48000; DUR = 3487 / 30; SH = 19 / 30; TITLE_END = 3217 / 30; ENTER = 3157 / 30; VOICE = sys.argv[1] if len(sys.argv) > 1 else 'A'
 N = int(DUR * SR); rng = np.random.default_rng(7)
 db = lambda x: 10 ** (x / 20)
 def load(p):
@@ -31,7 +31,7 @@ for name, s0, s1, at, duck in VO:
     a, b = at - 0.35, at + (s1 - s0) + 0.45
     env = np.clip((t - a) / 0.35, 0, 1) * np.clip((b - t) / 0.6, 0, 1)
     g = np.minimum(g, duck * np.clip(env, 0, 1))
-g += -60 * np.clip((t - (TITLE_END - 2.0)) / 2.0, 0, 1) ** 1.5                                        # final fade under the title
+g += -60 * np.clip((t - (ENTER + 0.25)) / 2.2, 0, 1) ** 1.4                                 # the music ends at its height: it starts to go as Enter is clicked on the second great chord                                        # final fade under the title
 music *= db(g)[:, None]
 
 # ---------- voice: low shelf, a little presence, gentle compression, a dark hall ----------
@@ -71,7 +71,7 @@ put(fx, fade(S('amb_wind')[int(3 * SR):int(5.7 * SR)], 0.15, 0.3), 65.98 - SH, -
 put(fx, fade(S('amb_crowd')[int(6 * SR):int(11.2 * SR)], 0.4, 0.05), 68.6 - SH, -27)
 put(fx, fade(S('sfx_match')[:int(1.6 * SR)], 0.005, 0.6), 31.0 - SH, -22)
 tk = np.arange(int(0.09 * SR)) / SR; tick = (np.sin(2 * np.pi * 1900 * tk) * np.exp(-tk / 0.006) * 0.7 + np.sin(2 * np.pi * 520 * tk) * np.exp(-tk / 0.02))[:, None] * np.ones((1, 2))
-CLICKS = [553, 931, 1052, 1226, 1433, 1749, 1988, 2314, 2625, 3228]                                  # v1 frames at 30 fps (shifted below)
+CLICKS = [553, 931, 1052, 1226, 1433, 1749, 1988, 2314, 2625, 3176]                                  # v1 frames at 30 fps (shifted below)
 for f in CLICKS: put(fx, tick, f / 30 - SH, -21)
 
 put(fx, load(R + 'audio/musicbox_coda.wav'), TITLE_END + 0.1, -9)                             # the music-box coda; its tail rings under the signature

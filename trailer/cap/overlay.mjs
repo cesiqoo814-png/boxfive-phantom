@@ -7,7 +7,7 @@ const G = '/Users/rentamac/Documents/boxfive-trailer/game/web/js/';
 const { T } = await import(G + 'content.js'); await import(G + 'content2.js'); const { NIGHTS, LOC } = await import(G + 'game/world.js');
 // v2: the opening lost 19 frames (two shots instead of four), so every later time moves 19 frames earlier: times below are v1 times, sh() shifts them
 // v4: the opening lost 19 frames (sh shifts v1 times); the title shot is 24 frames shorter; then the music-box coda (150) and the end signature (105)
-const CUT = 184, D19 = 19, E06_END = 3315 - D19 - 24, CODA_END = E06_END + 150, TOTAL = CODA_END + 105, sh = (f) => (f >= CUT ? f - D19 : f), fr = (s) => sh(Math.round(s * 30));
+const CUT = 184, D19 = 19, E06_END = 3107 + 110, CODA_END = E06_END + 150, TOTAL = CODA_END + 120, sh = (f) => (f >= CUT ? f - D19 : f), fr = (s) => sh(Math.round(s * 30));
 const night = (n) => ({ zh: `${NIGHTS[n].k.zh} · ${NIGHTS[n].t.zh}`, en: `${NIGHTS[n].k.en} · ${NIGHTS[n].t.en}` });
 const roam = (n) => ({ zh: `${NIGHTS[n].k.zh} · 自由探索`, en: `${NIGHTS[n].k.en} · Explore` });                 // the game's own label for free visits (ui.js sceneChange)
 const sub = (a, b, o) => ({ a: fr(a), b: fr(b), zh: o.zh, en: o.en });
@@ -54,7 +54,7 @@ export const DATA = {
   fate: { a: sh(1058), fan: TIX0, z: sh(2463), nodes: [{ f: sh(1052), up: true }, { f: sh(1226) }, { f: sh(1749), up: true }, { f: sh(2314) }], hits: HITS, tix: [[420, 400], [960, 372], [1500, 400], [282, 668], [734, 694], [1186, 694], [1638, 668]] },
   tix: { a: TIX0, b: sh(2463), hits: HITS },
   hideFound: true,
-  wm: { a: CODA_END + 2, b: TOTAL - 1, kind: process.env.WM || 'H', font: (process.env.WM || 'H') === 'H' ? 'ZhiMang' : 'MaShan', text: '浪漫人类主编', seal: (process.env.WM || 'H') === 'V' ? '主<br>编' : '', step: 5, dur: 14 },
+  disc: [[8, sh(901) + 34], [sh(1028) - 6, sh(1847) - 4], [sh(1980) + 4, TIX0 - 4], [sh(2463) + 4, CODA_END - 24]],
   endings: Object.values(E).map((e) => ({ num: e.num, zh: e.title.zh, en: e.title.en })), endingK: T.ui.endingK, found: T.ui.endingsFound,
 };
 { DATA.subs = DATA.subs.filter((x) => x.zh !== OFFICE.zh); DATA.caps = DATA.caps.filter((c) => !(c.w === LOC.office.name || c.w === LOC.stable.name)); }   // map option 2 (chosen): no separate glimpses

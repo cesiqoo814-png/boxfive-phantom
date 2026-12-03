@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'Cormorant'; src: url(../game/web/fonts/CormorantGaramond.ttf) format('truetype'); font-weight: 300 700; }
+@font-face { font-family: 'Cinzel'; src: url(../game/web/fonts/Cinzel.ttf) format('truetype'); font-weight: 400 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+#bg { position: absolute; inset: 0; opacity: 0; }
+svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+.py { font-family: 'Cinzel', serif; letter-spacing: .42em; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<svg id="s" viewBox="0 0 1920 1080"></svg>
+<script>
+// End signature as thin lettering: every glyph's outline is drawn as a hairline, then filled; long swashes carry the stroke on, as in hand-drawn Chinese logotypes.
+// render(f, N): f = frame inside the segment, N = its length. OPT picks one of the layouts.
+const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - Math.pow(1 - x, 3);
+let G, OPT, L = null, els = [];
+const TEXT = '浪漫人类主编';
+// each layout: ink colour, background, font key, glyph placements [x, y, size, skewX°], swashes (SVG path d, start frame), pinyin labels
+const LAY = {
+  1: { ink: '#efe0b8', bg: null, font: 'sans', sw: 2.1,                                             // vertical, slender, with pinyin (after the 梨花落 reference)
+    place: [[850, 96, 150, 0], [850, 236, 150, 0], [850, 376, 150, 0], [850, 516, 150, 0], [850, 656, 150, 0], [850, 796, 150, 0]],
+    swash: [['M872 150 C790 150 730 196 738 250 C746 300 816 300 850 262', 10], ['M860 600 C790 640 750 700 772 748 C790 786 842 772 854 740', 40],
+      ['M976 930 C1010 990 1040 1040 1120 1046 C1170 1048 1180 1010 1148 1000', 58], ['M856 902 C790 960 730 986 670 980', 54]],
+    py: [['LANG MAN', 1076, 250], ['REN LEI', 1076, 532], ['ZHU BIAN', 1076, 812]], pySize: 22, ring: true },
+  2: { ink: '#f4ead2', bg: null, font: 'serif', sw: 1.8,                                            // horizontal, slanted, joined by long swashes (after the 奇迹借风帆 reference)
+    place: [[420, 386, 200, -11], [596, 386, 200, -11], [772, 386, 200, -11], [948, 386, 200, -11], [1124, 386, 200, -11], [1300, 386, 200, -11]],
+    swash: [['M392 600 C300 640 250 610 290 574 C340 532 520 640 760 640 C1010 640 1250 606 1500 560 C1570 546 1600 520 1570 508', 34], ['M700 372 C800 330 900 330 1010 370', 22], ['M1486 420 C1540 380 1590 372 1630 396', 46]],
+    py: [['LANGMAN  RENLEI  ZHUBIAN', 960, 738]], pySize: 20, center: true },
+  3: { ink: '#d9dee6', bg: '#6b2226', font: 'sans', sw: 2.0,                                        // two staggered columns on wine red (after the 红颜如霜 reference)
+    place: [[1040, 150, 178, 0], [1040, 318, 178, 0], [1040, 486, 178, 0], [850, 400, 178, 0], [850, 568, 178, 0], [850, 736, 178, 0]],
+    swash: [['M1210 196 C1270 260 1240 360 1160 470 C1070 596 960 760 906 960', 24], ['M860 560 C780 560 750 610 776 650 C800 686 860 670 866 632', 40], ['M1022 900 C1070 930 1120 930 1164 896', 56]],
+    py: [['LANGMAN RENLEI ZHUBIAN', 1262, 520]], pySize: 17, vert: true },
+  4: { ink: '#efe0b8', bg: null, font: 'serif', sw: 1.8,                                            // horizontal, upright and quiet: thin Song with one long underline flourish
+    place: [[468, 402, 164, 0], [632, 402, 164, 0], [796, 402, 164, 0], [960, 402, 164, 0], [1124, 402, 164, 0], [1288, 402, 164, 0]],
+    swash: [['M452 612 C640 596 900 596 1180 606 C1340 612 1440 630 1480 600 C1506 580 1480 556 1452 570', 36]],
+    py: [['LANGMAN  RENLEI  ZHUBIAN', 960, 700]], pySize: 19, center: true },
+};
+window.setup = (glyphs, opt) => {
+  G = glyphs; OPT = opt; L = LAY[opt]; const F = G[L.font], S = document.getElementById('s'); let h = '';
+  if (L.bg) { const b = document.getElementById('bg'); b.style.background = `radial-gradient(ellipse at 50% 46%, ${L.bg} 0%, #4a1519 70%, #2e0c0f 100%)`; }
+  [...TEXT].forEach((c, i) => { const [x, y, sz, sk] = L.place[i], k = sz / F.upm;
+    h += `<g transform="translate(${x} ${y}) skewX(${sk}) scale(${k})"><path class="g" data-i="${i}" d="${F.g[c].d}" fill="${L.ink}" fill-opacity="0" stroke="${L.ink}" stroke-width="${L.sw / k}" stroke-linejoin="round"/></g>`; });
+  L.swash.forEach(([d, at], i) => { h += `<path class="w" data-at="${at}" d="${d}" fill="none" stroke="${L.ink}" stroke-width="${L.sw + 0.6}" stroke-linecap="round"/>`; });
+  L.py.forEach(([t, x, y], i) => { const anchor = L.center ? 'middle' : 'start';
+    if (L.vert) h += `<text class="py p" data-i="${i}" x="${x}" y="${y}" font-size="${L.pySize}" fill="${L.ink}" transform="rotate(90 ${x} ${y})" text-anchor="middle" opacity="0">${t}</text>`;
+    else { h += `<text class="py p" data-i="${i}" x="${x}" y="${y}" font-size="${L.pySize}" fill="${L.ink}" text-anchor="${anchor}" opacity="0">${t}</text>`; if (L.ring) h += `<circle class="p" data-i="${i}" cx="${x + 8}" cy="${y - 8}" r="17" fill="none" stroke="${L.ink}" stroke-width="1.6" opacity="0"/>`; } });
+  S.innerHTML = `<g id="all">${h}</g>`;
+  document.querySelectorAll('path.g, path.w').forEach((e) => { const n = e.getTotalLength(); e.dataset.len = n; e.style.strokeDasharray = n; e.style.strokeDashoffset = n; });
+};
+window.render = (f, N) => {
+  const fadeOut = cl((N - 2 - f) / 16);
+  if (L.bg) document.getElementById('bg').style.opacity = cl(f / 12) * fadeOut;
+  document.querySelectorAll('path.g').forEach((e) => { const i = +e.dataset.i, t = f - 4 - i * 6, d = out(cl(t / 30)); e.style.strokeDashoffset = (+e.dataset.len) * (1 - d);
+    const fill = io(cl((t - 16) / 20)); e.setAttribute('fill-opacity', fill); e.setAttribute('stroke-opacity', 1 - fill * 0.75); });
+  document.querySelectorAll('path.w').forEach((e) => { const t = f - (+e.dataset.at), d = out(cl(t / 30)); e.style.strokeDashoffset = (+e.dataset.len) * (1 - d); e.setAttribute('stroke-opacity', t > 0 ? 0.92 : 0); });
+  document.querySelectorAll('.p').forEach((e) => { const i = +e.dataset.i, o = io(cl((f - 56 - i * 6) / 16)); e.setAttribute('opacity', o * 0.82); });
+  const k = out(cl(f / 80)), all = document.getElementById('all'); all.setAttribute('transform', `translate(960 540) scale(${1.035 - 0.035 * k}) translate(-960 -540)`); all.setAttribute('opacity', fadeOut);
+  all.style.filter = `drop-shadow(0 0 ${10 + 8 * k}px rgba(236, 214, 170, ${L.bg ? 0.1 : 0.22}))`;
+};
+</script>
+</body>
+</html>

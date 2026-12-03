@@ -77,6 +77,11 @@ body.wH #wm .name { font-family: var(--wf, 'ZhiMang'); font-size: 150px; letter-
 body.wH #wm .rule { position: absolute; left: 50%; top: 660px; height: 1px; width: 0; background: linear-gradient(to right, transparent, #d8b46a, transparent); transform: translateX(-50%); }
 body.wV #wm .name { font-family: var(--wf, 'MaShan'); font-size: 118px; flex-direction: column; line-height: 1.08; align-items: center; }
 body.wV #wm .seal { position: absolute; left: 50%; margin-left: 84px; top: 742px; width: 58px; height: 58px; border-radius: 7px; background: #9c1a1a; color: #f6e3c8; font-family: 'MaShan'; font-size: 25px; line-height: 27px; display: flex; align-items: center; justify-content: center; text-align: center; box-shadow: 0 0 18px rgba(156, 26, 26, .45); opacity: 0; }
+
+/* a quiet line that says what you are looking at: the game itself, not a rendered film. Bottom right, where nothing else ever sits. */
+#disc { position: absolute; right: 64px; bottom: 34px; opacity: 0; display: flex; align-items: baseline; gap: 14px; text-shadow: 0 0 10px #000, 0 0 3px #000; }
+#disc .zh { font-family: var(--zh); font-size: 21px; letter-spacing: .3em; color: rgba(241, 231, 208, .78); }
+#disc .en { font-family: var(--cap); font-size: 13px; letter-spacing: .34em; color: rgba(216, 180, 106, .72); }
 </style>
 </head>
 <body>
@@ -85,6 +90,7 @@ body.wV #wm .seal { position: absolute; left: 50%; margin-left: 84px; top: 742px
 <div id="cap"></div>
 <div id="mech"></div>
 <div id="sub"></div>
+<div id="disc"><span class="zh">游戏实机画面</span><span class="en">IN-GAME FOOTAGE</span></div>
 <div id="blk"></div>
 <div id="wm"><div class="name"></div><div class="rule"></div><div class="seal"></div></div>
 <script>
@@ -110,6 +116,8 @@ window.render = (f) => {
         else { e.style.opacity = o; e.style.clipPath = `inset(0 0 ${(1 - out(k)) * 100}% 0)`; e.style.transform = `translateY(${(1 - out(k)) * -12}px)`; } e.style.filter = `drop-shadow(0 0 22px rgba(216, 170, 90, .28)) blur(${(1 - o) * 5}px)`; });
       const done = cl((t - 6 - n * W.step - W.dur * 0.4) / 14);
       if (W.kind === 'H') $('#wm .rule').style.width = out(done) * 520 + 'px'; else { const s = $('#wm .seal'); s.style.opacity = done; s.style.transform = `scale(${1 + (1 - out(done)) * 0.5}) rotate(${-4 + (1 - out(done)) * -8}deg)`; } } }
+  // the in-game-footage line: on over every game shot, off over the drawn map, the tickets and the signature
+  { let o = 0; for (const [a2, b2] of (D.disc || [])) o = Math.max(o, fade(f, a2, b2, 10, 10)); $('#disc').style.opacity = o; }
   // black: in at the very start, out at the very end, and a breath between the explosion and the last night
   let b = 0;
   for (const [a, c, d, e] of D.black) { if (f >= a && f <= e) b = Math.max(b, f < c ? cl((f - a) / Math.max(1, c - a)) : f <= d ? 1 : 1 - cl((f - d) / Math.max(1, e - d))); }
