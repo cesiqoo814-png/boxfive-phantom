@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE } from '../glsl.js';
-import { gold, glow, rnd } from './core.js';
+import { gold, glow, rnd, finishBuild } from './core.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Ornament relief painted on a canvas: used as bump map for the gilt parapets.
@@ -39,6 +39,9 @@ export function velvet(color = 0x6e0a10, o = {}) {
 
 // Horseshoe auditorium with four tiers of boxes, stalls, proscenium and painted ceiling.
 export function auditorium(o = {}) {
+  return finishBuild(prepareAuditorium(o));
+}
+export function* prepareAuditorium(o = {}) {
   const G = new THREE.Group();
   const orn = ornamentTex();
   const giltMat = gold({ rough: 0.36, env: 1.1, extra: { bumpMap: orn, bumpScale: 2.2 } });
@@ -62,6 +65,7 @@ export function auditorium(o = {}) {
   const tiers = o.tiers || [0.4, 3.25, 6.1, 8.95, 11.8];
   const parapets = [], rails = [], pillars = [], backs = [], soffits = [], lampsP = [], boxes = [], sheetsP = [];
   for (let ti = 0; ti < tiers.length; ti++) {
+    yield;
     const y = tiers[ti], h = ti === tiers.length - 1 ? 2.6 : 2.85;
     for (let b = 0; b < nBox; b++) {
       const d0 = (b + 0.5) * boxW + (L - nBox * boxW) / 2;
@@ -86,8 +90,9 @@ export function auditorium(o = {}) {
       boxes.push({ tier: ti, i: b, pos: new THREE.Vector3(p.x, y, p.y), nrm: new THREE.Vector3(nrm.x, 0, nrm.y), ang });
     }
   }
+  yield;
   const M = (arr, mat) => { const m = new THREE.Mesh(mergeGeometries(arr), mat); G.add(m); return m; };
-  const parMesh = M(parapets.map((g) => g.toNonIndexed()), giltMat);
+  M(parapets, giltMat);
   // box-front uv: map ornament across each parapet front
   M(rails, plainGilt); M(pillars, plainGilt); M(backs, redMat); M(soffits, darkMat);
   // lamps (globes with halos)
@@ -95,7 +100,8 @@ export function auditorium(o = {}) {
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
   const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampsP.length);
   const Mx = new THREE.Matrix4(); lampsP.forEach((p, i) => { Mx.makeTranslation(p.x, p.y, p.z); lamps.setMatrixAt(i, Mx); }); G.add(lamps);
-  const halos = new THREE.Group(); lampsP.forEach((p) => { const s = glow(0xffb469, 0.5, 0.7); s.position.copy(p); halos.add(s); }); G.add(halos);
+  const halos = new THREE.Group(), lampGlow = glow(0xffb469, 0.5, 0.7);
+  lampsP.forEach((p) => { const s = lampGlow.clone(); s.position.copy(p); halos.add(s); }); G.add(halos);
 
   // dust sheets hung over each parapet (1911), flutter away when uFly → 1
   const sheetMat = new THREE.ShaderMaterial({
@@ -109,15 +115,18 @@ export function auditorium(o = {}) {
     fragmentShader: /* glsl */`varying float vA; varying vec3 vW; ${NOISE}
       void main(){ float n = fbm3(vW*2.)*.3+.7; gl_FragColor = vec4(vec3(.34,.32,.3)*n, vA); if (vA < .01) discard; }`,
   });
-  const sheets = new THREE.Mesh(mergeGeometries(sheetsP.map((g) => g.toNonIndexed())), sheetMat); G.add(sheets);
+  const sheets = new THREE.Mesh(mergeGeometries(sheetsP), sheetMat); G.add(sheets);
 
   // stalls: rows of seats
-  const seatGeo = mergeGeometries([
+  yield;
+  const seatParts = [
     new RoundedBoxGeometry(0.46, 0.11, 0.44, 3, 0.04).translate(0, 0.44, -0.02),
     new RoundedBoxGeometry(0.46, 0.56, 0.1, 3, 0.045).translate(0, 0.76, 0.22).rotateX(-0.12),
     new RoundedBoxGeometry(0.06, 0.24, 0.42, 2, 0.02).translate(-0.27, 0.5, 0.02),
     new RoundedBoxGeometry(0.06, 0.24, 0.42, 2, 0.02).translate(0.27, 0.5, 0.02),
-  ].map((g) => g.toNonIndexed()));
+  ];
+  yield;
+  const seatGeo = mergeVertices(mergeGeometries(seatParts));
   const seatPos = [];
   for (let r = 0; r < 16; r++) { const z = 3.8 + r * 1.0, w = 6.4 + r * 0.25; for (let x = -w; x <= w; x += 0.58) { if (Math.abs(x) < 1.1) continue; seatPos.push([x, r * 0.09, z]); } }
   const seats = new THREE.InstancedMesh(seatGeo, velvet(0x3e070a, { sheen: 0xa83028 }), seatPos.length);
@@ -130,7 +139,7 @@ export function auditorium(o = {}) {
   const colR = colL.clone(); colR.translate(17.8, 0, 0); pro.push(colR);
   const top = new THREE.BoxGeometry(19.2, 2.2, 1.2); top.translate(0, 14.1, 0.2); pro.push(top);
   for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) { const c = new THREE.CylinderGeometry(0.28, 0.32, 13, 16); c.translate(sx * (8.15 + k * 1.55), 6.5, 0.9); pro.push(c); }
-  M(pro.map((g) => g.toNonIndexed()), giltMat);
+  M(pro, giltMat);
   // stage floor
   const stage = new THREE.Mesh(new THREE.BoxGeometry(17, 1.1, 16), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.6, metalness: 0 })); stage.position.set(0, 0.55, -7.6); G.add(stage);
   const apron = new THREE.Mesh(new THREE.CylinderGeometry(8.4, 8.4, 1.1, 48, 1, false, -Math.PI / 2, Math.PI), stage.material); apron.scale.z = 0.18; apron.position.set(0, 0.55, 0.3); G.add(apron);
@@ -142,7 +151,7 @@ export function auditorium(o = {}) {
   return { group: G, boxes, lamps, lampMat, halos, sheets, sheetMat, giltMat, seats, dome,
     setHouse(v, t = 0) { // house lights 0..1
       lampMat.color.setRGB(3.2 * v, 2.1 * v, 1.0 * v); redMat.emissiveIntensity = v;
-      for (const s of halos.children) s.material.opacity = v;
+      lampGlow.material.opacity = v;
       halos.visible = v > 0.01;
       dome.material.uniforms.uLit.value = v;
     },

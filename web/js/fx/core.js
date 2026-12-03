@@ -10,6 +10,13 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
+// Most scenes build synchronously. The entrance can advance the same scenery builders across frames.
+export function finishBuild(steps) {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
 // ---------- environment map: a dark house with warm points of light (gives gold its glints) ----------
 let ENV = null;
 export function getEnv(renderer) {

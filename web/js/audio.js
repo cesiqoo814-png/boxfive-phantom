@@ -30,12 +30,24 @@ export class Audio {
     this.musicBus = ac.createGain(); this.duckG = ac.createGain(); this.musicBus.connect(this.duckG).connect(this.master);
     this.sfxBus = ac.createGain(); this.sfxBus.gain.value = 0.9; this.sfxBus.connect(this.master);
     this.ambBus = ac.createGain(); this.ambBus.gain.value = 0.6; this.ambBus.connect(this.duckG);
-    this.verb = ac.createConvolver(); this.verb.buffer = this.ir(3.6, 2.2);
+    this.verb = ac.createConvolver();
     this.verbG = ac.createGain(); this.verbG.gain.value = 0.55; this.verb.connect(this.verbG).connect(this.master);
-    this.hall = ac.createConvolver(); this.hall.buffer = this.ir(6.5, 2.8);
+    this.hall = ac.createConvolver();
     this.hallG = ac.createGain(); this.hallG.gain.value = 0.7; this.hall.connect(this.hallG).connect(this.master);
     this.ready = true;
     if (ac.state !== 'running') ac.resume().catch(() => {});
+    const responses = this.roomResponses();
+    if (window.PHO_AUDIO) {
+      // Unlock and play on the gesture. Build the room reflections between frames.
+      const fill = () => {
+        const end = performance.now() + 3;
+        do { if (responses.next().done) return; } while (performance.now() < end);
+        setTimeout(fill, 0);
+      };
+      setTimeout(fill, 0);
+    } else {
+      while (!responses.next().done) { /* prepare both rooms before playback */ }
+    }
     if (this.pendingAmb) { this.amb(...this.pendingAmb); this.pendingAmb = null; }
     const loaded = tracks => {
       this.tracks = tracks;
@@ -61,13 +73,26 @@ export class Audio {
   toggle() { this.on = !this.on; if (this.master) this.master.gain.setTargetAtTime(this.on ? 1 : 0, this.ac.currentTime, 0.2); return this.on; }
   duck(v) { if (this.duckG) this.duckG.gain.setTargetAtTime(v ? 0.35 : 1, this.ac.currentTime, 0.4); }
   get now() { return this.ac ? this.ac.currentTime : 0; }
-  ir(sec, decay) {
-    const ac = this.ac, n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c); let lp = 0;
-      for (let i = 0; i < n; i++) { const t = i / n; lp += (Math.random() * 2 - 1 - lp) * (0.5 - 0.42 * t); d[i] = lp * Math.pow(1 - t, decay) * (i < 300 ? i / 300 : 1); }
+  *roomResponses() {
+    const ac = this.ac;
+    for (const [node, sec, decay] of [[this.verb, 3.6, 2.2], [this.hall, 6.5, 2.8]]) {
+      const n = Math.floor(ac.sampleRate * sec), buffer = ac.createBuffer(2, n, ac.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const data = buffer.getChannelData(c);
+        let lp = 0;
+        for (let start = 0; start < n; start += 2048) {
+          const end = Math.min(start + 2048, n);
+          for (let i = start; i < end; i++) {
+            const t = i / n;
+            lp += (Math.random() * 2 - 1 - lp) * (0.5 - 0.42 * t);
+            data[i] = lp * Math.pow(1 - t, decay) * (i < 300 ? i / 300 : 1);
+          }
+          yield;
+        }
+      }
+      node.buffer = buffer;
+      yield;
     }
-    return b;
   }
   async buf(url) {
     if (this.buffers.has(url)) {

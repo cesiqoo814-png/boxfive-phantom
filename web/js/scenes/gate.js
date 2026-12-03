@@ -50,6 +50,7 @@ export default {
       enter(ctx) {
         dive = -1; sent = false; document.getElementById('gate').classList.remove('gone');
         document.getElementById('enter').onclick = () => {
+          if (dive >= 0) return;
           ctx.audio.unlock(); ctx.audio.sfx('glass', { n: 26, spread: 2, v: 0.05 }); ctx.audio.sfx('whoosh', { dur: 3.2, v: 0.35 });
           dive = S.t; document.getElementById('gate').classList.add('gone');
         };
@@ -66,7 +67,7 @@ export default {
       camera.lookAt(camera.userData.sx * 0.4 * (1 - u), lerp(5.0, 8.5, u) + camera.userData.sy * 0.4 * (1 - u), 0);
       CH.setLit(0.62 + u * 1.6, t);
       // the burn transition starts early and plays over the rest of the dive
-      if (dive >= 0 && t - dive > 0.85 && !sent) { sent = true; ctx.game?.newGame(); ctx.next(); }
+      if (dive >= 0 && t - dive > 0.85 && !sent) { sent = true; ctx.next(); }
       S.dof = { focus: 6, aper: 0 };
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 1.05 + u * 0.8, sat: 1, vig: 0.7, grain: 0.025, old: 0, tint: [1, 0.95, 0.88], flash: [u * u * 0.4, u * u * 0.32, u * u * 0.22], ca: 0.3, bloom: 0.55, bloomR: 0.5, bloomT: 0.92 });

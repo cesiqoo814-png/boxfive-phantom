@@ -4,7 +4,9 @@ import * as THREE from 'three';
 export function lotTag(num, o = {}) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   g.fillStyle = '#d9cdb2'; g.beginPath(); g.moveTo(30, 0); g.lineTo(256, 0); g.lineTo(256, 128); g.lineTo(30, 128); g.lineTo(0, 64); g.closePath(); g.fill();
-  for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(80,60,30,${Math.random() * 0.08})`; g.fillRect(Math.random() * 256, Math.random() * 128, 2, 2); }
+  g.fillStyle = '#503c1e';
+  for (let i = 0; i < 1400; i++) { g.globalAlpha = Math.random() * 0.08; g.fillRect(Math.random() * 256, Math.random() * 128, 2, 2); }
+  g.globalAlpha = 1;
   g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(26, 64, 8, 0, 7); g.fill();
   g.fillStyle = '#2a1a10'; g.font = '600 22px Cinzel, serif'; g.textAlign = 'center'; g.fillText('LOT', 150, 46);
   g.font = '600 52px Cinzel, serif'; g.fillText(String(num), 150, 102);

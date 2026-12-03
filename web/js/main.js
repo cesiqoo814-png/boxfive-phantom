@@ -6,6 +6,7 @@ import { Audio } from './audio.js';
 import { SCENES, BY_ID } from './scenes/index.js';
 import { Game } from './game/game.js';
 import { VP, TIER, TOUCH, XHS, keepAwake, watchHostWindow } from './platform.js';
+import { finishBuild } from './fx/core.js';
 
 const Q = new URLSearchParams(location.search);
 VP.update();
@@ -31,7 +32,10 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.shadowMap.enabled = false;
 
 let W = 0, H = 0;
-const rtOpts = { type: THREE.HalfFloatType, samples: 0, depthBuffer: false };
+// The small-tool mobile tier has no depth blur. Draw directly into each
+// transition texture with a depth buffer instead of copying the full frame.
+const directColor = XHS && LOW;
+const rtOpts = { type: THREE.HalfFloatType, samples: 0, depthBuffer: directColor };
 const rtA = new THREE.WebGLRenderTarget(4, 4, rtOpts);
 const rtB = new THREE.WebGLRenderTarget(4, 4, rtOpts);
 // scene render target (MSAA + depth texture) -> depth-of-field pass -> rtA / rtB
@@ -164,6 +168,35 @@ window.__ctx = ctx; ctx.cur = () => curS;
 // ---------- scenes ----------
 // Every visit builds the scene afresh (the world changes from night to night); the old one is disposed after the cross-fade.
 let cur = null, prev = null, curS = null, mix = 0, mixDur = 2.2;
+let entrance = null, nextAuctionDraw = 0;
+// Use the time on the title screen to build the auction before the camera dives.
+// The scene's enter(), story clock, markers and music still start only in go().
+function prepareEntrance() {
+  const work = { steps: BY_ID.prologue.prepare(ctx), scene: null };
+  entrance = work;
+  const afterPaint = fn => requestAnimationFrame(() => setTimeout(() => { if (entrance === work) fn(); }, 0));
+  function buildPart() {
+    const part = work.steps.next();
+    if (!part.done) { afterPaint(buildPart); return; }
+    work.scene = part.value;
+    const { scene, camera } = work.scene;
+    afterPaint(() => {
+      renderer.compileAsync(scene, camera).then(() => afterPaint(() => {
+        // Upload geometry and textures using the real camera, without painting over the title.
+        const target = new THREE.WebGLRenderTarget(4, 4, { ...rtOpts, depthBuffer: true });
+        const previous = renderer.getRenderTarget();
+        try {
+          renderer.setRenderTarget(target);
+          renderer.render(scene, camera);
+        } finally {
+          renderer.setRenderTarget(previous);
+          target.dispose();
+        }
+      })).catch(() => {}); // Normal drawing also prepares resources on demand.
+    });
+  }
+  afterPaint(buildPart);
+}
 const keepTex = new Set();
 function dispose(S) {
   if (!S) return;
@@ -185,7 +218,16 @@ function go(id, opts = {}) {
   if (!def || (mix > 0 && !opts.force)) return;
   if (prev) { dispose(prev); prev = null; mix = 0; }
   ctx.visit = opts.visit || { mode: 'event' };
-  const nxt = def.build(ctx); nxt.def = def; nxt.t = 0; nxt.mode = ctx.visit.mode;
+  let nxt;
+  if (entrance) {
+    const work = entrance;
+    entrance = null;
+    if (def.id === 'prologue') {
+      nxt = work.scene || finishBuild(work.steps);
+    } else if (work.scene) dispose(work.scene);
+  }
+  if (!nxt) nxt = def.build(ctx);
+  nxt.def = def; nxt.t = 0; nxt.mode = ctx.visit.mode;
   // during the burn transition the new scene's words wait: subtitles, timed beats, chapter card, markers
   nxt.hold = curS && !opts.cut ? (opts.mixDur || def.mixDur || 2.4) : 0;
   nxt.t = +(opts.t || 0);
@@ -197,6 +239,8 @@ function go(id, opts = {}) {
   ctx.game?.objective(null); ctx.game?.hideEnding();
   nxt.enter?.(ctx);
   ctx.game?.setScene(nxt);
+  if (XHS && def.id === 'gate') prepareEntrance();
+  nextAuctionDraw = 0;
   if (nxt.t > 0) { // fast-forward (debug / screenshots)
     const T = nxt.t; nxt.t = 0; const st = 1 / 30;
     for (let k = 0; k < T / st; k++) { nxt.t += st; ctx.time += st; nxt.update(st, ctx); ui.update(st, nxt, ctx); }
@@ -292,6 +336,7 @@ function resize() {
   VP.update();
   if (ctx.game?.mapOpen) ctx.game.layoutMapLabels();
   W = VP.w; H = VP.h;
+  nextAuctionDraw = 0;
   DPR = fitDPR(Math.min(window.devicePixelRatio || 1, DPR, DPR_MAX)); renderer.setPixelRatio(DPR);
   renderer.setSize(W, H, false);
   const w = Math.floor(W * DPR), h = Math.floor(H * DPR);
@@ -330,12 +375,14 @@ function applyGrade(dt) {
 }
 function draw(s, rt) {
   s.camera.aspect = ctx.aspect; s.camera.updateProjectionMatrix();
-  renderer.setRenderTarget(rtS);
+  renderer.setRenderTarget(directColor ? rt : rtS);
   renderer.clear();
   renderer.render(s.scene, s.camera);
-  const D = dofMat.uniforms, dof = s.dof || {};
-  D.uNear.value = s.camera.near; D.uFar.value = s.camera.far; D.uFocus.value = dof.focus ?? 5; D.uAper.value = Q.has('nodof') || lowFx ? 0 : (dof.aper ?? 0) * 0.5;
-  renderer.setRenderTarget(rt); renderer.render(dofScene, fsCam);
+  if (!directColor) {
+    const D = dofMat.uniforms, dof = s.dof || {};
+    D.uNear.value = s.camera.near; D.uFar.value = s.camera.far; D.uFocus.value = dof.focus ?? 5; D.uAper.value = Q.has('nodof') || lowFx ? 0 : (dof.aper ?? 0) * 0.5;
+    renderer.setRenderTarget(rt); renderer.render(dofScene, fsCam);
+  }
   if (bloom.enabled !== false) bloom.render(renderer, null, rt, 0, false);
 }
 let last = performance.now(), fpsAcc = 0, fpsN = 0, slow = 0;
@@ -364,7 +411,14 @@ function frame(now) {
   applyGrade(dt);
   U.uTime.value = ctx.time;
   if (prev) {
-    draw(prev, rtA); draw(curS, rtB);
+    draw(prev, rtA);
+    // In the first burn the distant auction is initially covered. The moving
+    // chandelier and burn stay live; refresh the hall more often as it is revealed.
+    const openingBurn = XHS && prev.def.id === 'gate' && cur === 'prologue';
+    if (!openingBurn || ctx.time >= nextAuctionDraw || mix >= 1) {
+      draw(curS, rtB);
+      if (openingBurn) nextAuctionDraw = ctx.time + 0.08 * (1 - mix);
+    }
     U.tA.value = rtA.texture; U.tB.value = rtB.texture; U.uMix.value = Math.min(1, mix);
   } else if (curS) {
     draw(curS, rtA); U.tA.value = rtA.texture; U.uMix.value = 0;

@@ -5,8 +5,8 @@ import { gold, glow, flames, rnd } from './core.js';
 
 // The grand chandelier: gilt bronze frame, three tiers of lights, crystal swags and cascades.
 // Local origin = suspension point; the body hangs down to y ≈ -4.
-export function chandelier(o = {}) {
-  const G = new THREE.Group();
+let layout;
+function buildLayout() {
   const frameGeos = [], bulbs = [], beads = [], drops = [];
   const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
   // central column
@@ -47,8 +47,7 @@ export function chandelier(o = {}) {
   }
   // crown spikes
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; const c = new THREE.ConeGeometry(0.035, 0.32, 6); c.translate(0.95 * Math.cos(a), -0.42, 0.95 * Math.sin(a)); frameGeos.push(c); const b = new THREE.SphereGeometry(0.035, 8, 6); b.translate(0.95 * Math.cos(a), -0.24, 0.95 * Math.sin(a)); frameGeos.push(b); }
-  const frame = new THREE.Mesh(mergeGeometries(frameGeos.map((g) => g.toNonIndexed ? g.toNonIndexed() : g)), gold({ rough: 0.28, env: 1.5 }));
-  G.add(frame);
+  const frame = mergeGeometries(frameGeos);
 
   // crystal swags between neighbouring tips + a second deeper row
   const swag = (a, b, sag, step = 0.055) => {
@@ -78,6 +77,16 @@ export function chandelier(o = {}) {
   for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, r = 0.55 + (i % 2) * 0.2; for (let k = 0; k < 14; k++) beads.push(new THREE.Vector3(r * Math.cos(a), -1.42 - k * 0.045, r * Math.sin(a))); drops.push(new THREE.Vector3(r * Math.cos(a), -1.42 - 14 * 0.045 - 0.06, r * Math.sin(a))); }
   for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; drops.push(new THREE.Vector3(big.r * Math.cos(a), big.y - 0.16, big.r * Math.sin(a))); }
 
+  return { frame, bulbs, beads, drops };
+}
+
+export function chandelier(o = {}) {
+  // Keep a CPU template of the fixed metalwork. Each scene owns its renderable geometry and materials.
+  if (!layout) layout = buildLayout();
+  const G = new THREE.Group();
+  const frame = new THREE.Mesh(layout.frame.clone(), gold({ rough: 0.28, env: 1.5 }));
+  G.add(frame);
+  const bulbs = layout.bulbs.map(p => p.clone());
   const crystalMat = crystal();
   const mkInst = (geo, list, scale) => {
     const m = new THREE.InstancedMesh(geo, crystalMat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -85,9 +94,9 @@ export function chandelier(o = {}) {
     const seed = new Float32Array(list.length).map(() => Math.random()); geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 1));
     return m;
   };
-  const beadMesh = mkInst(new THREE.OctahedronGeometry(0.022, 0), beads, 1);
+  const beadMesh = mkInst(new THREE.OctahedronGeometry(0.022, 0), layout.beads, 1);
   const dropGeo = new THREE.OctahedronGeometry(0.03, 0); dropGeo.scale(1, 2.6, 1); dropGeo.translate(0, -0.06, 0);
-  const dropMesh = mkInst(dropGeo, drops, 1);
+  const dropMesh = mkInst(dropGeo, layout.drops, 1);
   G.add(beadMesh, dropMesh);
 
   // light sources: frosted bulbs (emissive spheres) + flames + halos
@@ -96,7 +105,8 @@ export function chandelier(o = {}) {
   const bulbMesh = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbs.length);
   const M = new THREE.Matrix4(); bulbs.forEach((p, i) => { M.makeScale(1, 1.35, 1); M.setPosition(p); bulbMesh.setMatrixAt(i, M); });
   G.add(bulbMesh);
-  const halo = new THREE.Group(); bulbs.forEach((p) => { const s = glow(0xffc27a, 0.3, 0.8); s.position.copy(p); halo.add(s); }); G.add(halo);
+  const halo = new THREE.Group(), candleGlow = glow(0xffc27a, 0.3, 0.8);
+  bulbs.forEach((p) => { const s = candleGlow.clone(); s.position.copy(p); halo.add(s); }); G.add(halo);
   const core = glow(0xffb36b, 4.5, 0.18); core.position.y = -2.0; G.add(core);
   const inner = new THREE.PointLight(0xffb070, 0, 14, 1.6); inner.position.y = -2.1; G.add(inner);
 
@@ -107,7 +117,7 @@ export function chandelier(o = {}) {
       lit = v;
       const fl = v * (0.92 + 0.08 * Math.sin(t * 17) * Math.sin(t * 5.3));
       bulbMat.color.setRGB(5 * fl, 3.3 * fl, 1.7 * fl);
-      for (const s of halo.children) s.material.opacity = Math.min(1, fl);
+      candleGlow.material.opacity = Math.min(1, fl);
       halo.visible = v > 0.01; core.material.opacity = fl * 0.8; core.visible = v > 0.01;
       inner.intensity = 10 * fl;
       crystalMat.uniforms.uLit.value = fl;

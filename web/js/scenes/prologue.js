@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { dust, beam, glow, tick, getEnv, smooth, ease, lerp, clamp, gold } from '../fx/core.js';
-import { auditorium, velvet } from '../fx/auditorium.js';
+import { dust, beam, glow, tick, getEnv, smooth, ease, lerp, clamp, gold, finishBuild } from '../fx/core.js';
+import { prepareAuditorium, velvet } from '../fx/auditorium.js';
 import { chandelier } from '../fx/chandelier.js';
 import { loadGLB } from '../fx/actor.js';
 import { musicBox } from '../fx/props.js';
@@ -52,7 +52,8 @@ const T_OBJ = {
 
 export default {
   id: 'prologue', act: 'PROLOGUE', num: '0', mixDur: 3.0,
-  build(ctx) {
+  build(ctx) { return finishBuild(this.prepare(ctx)); },
+  *prepare(ctx) {
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020202); scene.environment = getEnv(ctx.renderer);
     scene.fog = new THREE.FogExp2(0x040302, 0.03);
     const camera = new THREE.PerspectiveCamera(48, ctx.aspect, 0.05, 200);
@@ -64,20 +65,24 @@ export default {
       floorY: (x, z) => (z < 1.0 ? STAGE_Y : z < 2.3 && Math.abs(x) < 1.0 ? STAGE_Y * smooth(2.3, 1.0, z) : 0),
     });
     floorPlane(S, 30, 30, 0, 12, 0); floorPlane(S, 17, 9, 0, -3, STAGE_Y);
-    const A = auditorium(); scene.add(A.group); A.setHouse(0);
+    const A = yield* prepareAuditorium(); scene.add(A.group); A.setHouse(0);
+    yield;
     const stepMat = new THREE.MeshStandardMaterial({ color: 0x22150d, roughness: 0.7 });
     for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(2, STAGE_Y * (i + 1) / 5, 0.26), stepMat); st.position.set(0, STAGE_Y * (i + 1) / 10, 2.2 - i * 0.26); scene.add(st); }
     const gl = ghostLight(); gl.position.set(-4.2, STAGE_Y, -2.4); scene.add(gl);
     const tableAt = (x, z) => { const t = new THREE.Group(); t.position.set(x, STAGE_Y, z); const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, 0.78, 40, 1, true), velvet(0x070404, { side: THREE.DoubleSide, sheen: 0x3a2a24 })); cloth.position.y = 0.39; t.add(cloth); const top = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.03, 40), cloth.material); top.position.y = 0.78; t.add(top); scene.add(t); return t; };
     const t665 = tableAt(1.4, -0.6), t664 = tableAt(-1.5, -1.0);
+    yield;
     const box = musicBox(); box.position.y = 0.795; box.rotation.y = -0.35; box.scale.setScalar(1.15); t665.add(box);
     const tag665 = lotTag(665); tag665.position.set(0.23, 0.92, 0.1); tag665.rotation.set(0, -0.3, -0.5); t665.add(tag665);
+    yield;
     for (let i = 0; i < 3; i++) { const sk = skull(); sk.position.set(-0.16 + i * 0.16, 0.86, (i % 2) * 0.05); sk.rotation.y = 0.3 - i * 0.3; t664.add(sk); }
     const pistol = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x4a2c14, roughness: 0.6 });
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.22, 10), wood); barrel.rotation.z = Math.PI / 2; barrel.position.x = 0.08; pistol.add(barrel);
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.1, 0.03), wood); grip.position.set(-0.03, -0.04, 0); grip.rotation.z = 0.4; pistol.add(grip);
     pistol.position.set(0.05, 0.81, 0.18); pistol.rotation.y = 0.6; t664.add(pistol);
     const tag664 = lotTag(664); tag664.position.set(0.25, 0.9, 0.12); tag664.rotation.set(0, -0.4, -0.4); t664.add(tag664);
+    yield;
     const easel = new THREE.Group(); easel.position.set(-3.3, STAGE_Y, -2.2); easel.rotation.y = 0.45; scene.add(easel);
     for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.9, 0.04), wood); leg.position.set(s * 0.32, 0.95, 0); leg.rotation.z = s * 0.08; easel.add(leg); }
     const pst = poster(); pst.position.set(0, 1.35, 0.04); pst.rotation.x = -0.08; easel.add(pst);
@@ -89,12 +94,14 @@ export default {
     const chairGeo = mergeGeometries(chairParts);
     for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) { const ch = new THREE.Mesh(chairGeo, wood); ch.position.set(-2.6 + c * 0.75 + r * 0.3, STAGE_Y, -3.4 - r * 1.0); ch.rotation.y = (Math.random() - 0.5) * 0.3; scene.add(ch); }
     const catalogue = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8b48a, roughness: 0.9 })); catalogue.position.set(-0.75, 0.47, 7.0); catalogue.rotation.y = 0.3; scene.add(catalogue);
+    yield;
     const CH = chandelier({ lit: 0 }); scene.add(CH.group);
     const restPos = new THREE.Vector3(0.2, STAGE_Y + 4.25, -5.2), hangPos = new THREE.Vector3(0, 15.9, 12.4);
     CH.group.position.copy(restPos); CH.group.scale.setScalar(0.92);
     const sheet = new THREE.Group(); CH.group.add(sheet); const sheetMat = new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 0.95, side: THREE.DoubleSide, transparent: true });
     loadGLB('assets/chars/dustsheet.glb').then((g) => { const o = g.scene.clone(true); o.traverse((c) => { if (c.isMesh) c.material = sheetMat; }); sheet.add(o); });
     const tag666 = lotTag(666, { w: 0.34 }); tag666.position.set(1.9, -3.2, 1.4); tag666.rotation.set(0, -0.2, -0.3); CH.group.add(tag666);
+    yield;
     const door = new THREE.Group(); door.position.set(-10.3, 0, 2.85); door.rotation.y = Math.PI / 2; scene.add(door);
     const dframe = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.5, 0.12), gold({ rough: 0.4 })); dframe.position.y = 1.25; door.add(dframe);
     const dpanel = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.3, 0.14), velvet(0x3a0608)); dpanel.position.y = 1.2; door.add(dpanel);
@@ -197,6 +204,7 @@ export default {
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 1.1 - house * 0.1, sat: lerp(0.0, 1.0, sat), vig: 0.7 - house * 0.15, grain: 0.07 - house * 0.03, old, tint: [1, lerp(0.97, 0.95, house), lerp(0.92, 0.86, house)], flash: [0, 0, 0], ca: 1, bloom: 0.75, bloomR: 0.55, bloomT: 0.9 });
     };
+    P.update(0, new Set());
     return S;
   },
 };
