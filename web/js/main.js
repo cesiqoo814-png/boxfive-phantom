@@ -334,16 +334,16 @@ function frame(now) {
   const pf = ctx.aspect < 1 ? Math.min(1.55, 1 / Math.sqrt(ctx.aspect)) : 1; // portrait screens: widen the view
   const widen = (s) => { if (s && pf !== 1) { s.camera.userData.fov0 = s.camera.fov; s.camera.fov *= pf; s.camera.updateProjectionMatrix(); } };
   const unwiden = (s) => { if (s && s.camera.userData.fov0) { s.camera.fov = s.camera.userData.fov0; s.camera.userData.fov0 = 0; } };
+  // the outgoing scene updates first, so the incoming scene's colour grade wins during the cross-fade
+  if (prev) {
+    prev.t += dt; prev.update(dt, ctx); widen(prev);
+    mix += dt / mixDur;
+  }
   if (curS) {
     curS.t += dt;
     curS.update(dt, ctx); widen(curS);
     ui.update(dt, curS, ctx);
     ctx.game?.update(dt, curS, ctx);
-  }
-  if (prev) {
-    prev.t += dt; prev.update(dt, ctx); widen(prev);
-    mix += dt / mixDur;
-    if (mix >= 1) { unwiden(prev); prev.exit?.(ctx); prev = null; mix = 0; }
   }
   P.dx = 0; P.dy = 0;
   applyGrade(dt);
@@ -355,6 +355,7 @@ function frame(now) {
     draw(curS, rtA); U.tA.value = rtA.texture; U.uMix.value = 0;
   }
   unwiden(curS); unwiden(prev);
+  if (prev && mix >= 1) { dispose(prev); prev = null; mix = 0; }
   renderer.setRenderTarget(null);
   renderer.render(fsScene, fsCam);
   fpsAcc += dt; fpsN++;

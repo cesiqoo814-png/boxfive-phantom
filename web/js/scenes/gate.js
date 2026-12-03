@@ -61,10 +61,12 @@ export default {
       CH.group.rotation.y = t * 0.05 + camera.userData.sx * 0.25;
       CH.group.rotation.z = Math.sin(t * 0.7) * 0.012 + camera.userData.sx * 0.02;
       const u = dive < 0 ? 0 : ease(clamp((t - dive) / 3));
-      camera.position.set(camera.userData.sx * 0.6, lerp(1.4, 7.6, u), lerp(9.5, 0.4, u));
-      camera.lookAt(camera.userData.sx * 0.4, lerp(5.0, 9.5, u) + camera.userData.sy * 0.4, 0);
+      // dive straight into the heart of the chandelier (never past it to the chain above)
+      camera.position.set(camera.userData.sx * 0.6 * (1 - u), lerp(1.4, 7.4, u), lerp(9.5, 1.5, u));
+      camera.lookAt(camera.userData.sx * 0.4 * (1 - u), lerp(5.0, 8.5, u) + camera.userData.sy * 0.4 * (1 - u), 0);
       CH.setLit(0.62 + u * 1.6, t);
-      if (dive >= 0 && t - dive > 2.6 && !sent) { sent = true; ctx.game?.newGame(); ctx.next(); }
+      // the burn transition starts early and plays over the rest of the dive
+      if (dive >= 0 && t - dive > 0.85 && !sent) { sent = true; ctx.game?.newGame(); ctx.next(); }
       S.dof = { focus: 6, aper: 0 };
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 1.05 + u * 0.8, sat: 1, vig: 0.7, grain: 0.025, old: 0, tint: [1, 0.95, 0.88], flash: [u * u * 0.4, u * u * 0.32, u * u * 0.22], ca: 0.3, bloom: 0.55, bloomR: 0.5, bloomT: 0.92 });

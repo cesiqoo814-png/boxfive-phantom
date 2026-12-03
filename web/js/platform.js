@@ -19,6 +19,7 @@ export const VP = {
     const portrait = innerHeight > innerWidth * 1.05;
     this.rot = (MOBILE || Q.has('rot')) && portrait && !Q.has('norot');
     this.w = this.rot ? innerHeight : innerWidth; this.h = this.rot ? innerWidth : innerHeight;
+    document.documentElement.classList.add('vp');   // JS has taken over the layout (see the pre-JS rotation in style.css)
     const b = document.body; b.classList.toggle('rot', this.rot);
     b.classList.toggle('touch', TOUCH); b.classList.toggle('xhs', XHS); b.classList.toggle('compact', this.h < 560); b.classList.toggle('narrow', this.w < 720);
     const r = document.documentElement.style;

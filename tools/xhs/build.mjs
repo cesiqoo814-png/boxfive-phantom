@@ -309,7 +309,7 @@ log(imgRows.length ? imgRows.map(([r, a, b]) => `  ${r}  ${fmt(a)} -> ${fmt(b)}`
 
 // ---------------------------------------------------------------- 6. html, env.js, write
 step('6/8 index.html + env.js');
-const BOOT_CSS = '#xhs-boot{position:fixed;left:0;right:0;bottom:11vh;text-align:center;z-index:60;pointer-events:none;font:12px/1.7 Georgia,"Songti SC",serif;letter-spacing:.34em;color:rgba(216,180,106,.85);padding-left:.34em}#xhs-boot ~ * #enter{visibility:hidden}';
+const BOOT_CSS = '#xhs-boot{position:absolute;left:0;right:0;bottom:calc(var(--vh,1vh)*11);text-align:center;z-index:60;pointer-events:none;font:12px/1.7 Georgia,"Songti SC",serif;letter-spacing:.34em;color:rgba(216,180,106,.85);padding-left:.34em}#xhs-boot ~ * #enter{visibility:hidden}';
 let html = html0;
 html = html.replace(/<script\b[^>]*type=["']importmap["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
 html = html.replace(/<script\b[^>]*type=["']module["'][^>]*>\s*<\/script>\s*/gi, '');
@@ -322,7 +322,9 @@ html = html.replace(/<meta\b[^>]*name=["']viewport["'][^>]*>/i, '<meta name="vie
 html = html.replace(/href=(["'])(?:\.\/)?style\.css\1/i, 'href="./style.css"');
 html = html.replace('</head>', `<style>${BOOT_CSS}</style>\n<script src="./env.js"></script>\n<script defer src="./app.js"></script>\n</head>`);
 // static first screen: the gate (title) is shown by CSS only when body[data-scene=gate], which JS normally sets -> set it statically; the Enter button stays hidden while the boot note exists
-html = html.replace(/(<body\b)([^>]*)>/i, (m0, a, b) => `${a}${/data-scene=/.test(b) ? b : b + ' data-scene="gate"'}>\n<div id="xhs-boot" role="status" aria-live="polite">载入中 · Loading…</div>`);
+// the boot note lives inside #app so it is rotated with everything else on a portrait phone (even before JS runs)
+html = html.replace(/(<body\b)([^>]*)>/i, (m0, a, b) => `${a}${/data-scene=/.test(b) ? b : b + ' data-scene="gate"'}>`);
+html = html.replace(/<div id="app">/, '<div id="app">\n<div id="xhs-boot" role="status" aria-live="polite">载入中 · Loading…</div>');
 if (!/<canvas/i.test(html)) warn('index.html has no <canvas>');
 const manifestJson = JSON.stringify(manifestOut);
 const envJs = `window.PHO_PLATFORM='xhs';window.PHO_AUDIO=window.PHO_AUDIO||{};window.PHO_GLB=window.PHO_GLB||{};window.PHO_AUDIO_MANIFEST=${manifestJson};

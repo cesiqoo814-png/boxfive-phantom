@@ -320,7 +320,7 @@ export class Game {
   restart() { this.endedId = null; this.newGame(); this.closeMap(); this.ctx.goTo('prologue', { force: true }); }
   next(S) {
     const id = S?.def?.id;
-    if (id === 'gate') { this.newGame(); this.ctx.goTo('prologue'); return; }
+    if (id === 'gate') { this.newGame(); this.ctx.goTo('prologue', { mixDur: 2.6 }); return; }
     if (id === 'prologue') { this.startNight(1); return; }
     if (S?.mode === 'roam') { this.openMap(); return; }
     this.eventDone();
