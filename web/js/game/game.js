@@ -533,7 +533,9 @@ export class Game {
     if (S.mode === 'roam' && bed) A.playBed();
     // a new place or story beat closes whatever panel was open
     this.closePanels();
-    if (S.player && !this.s.help) { clearTimeout(this._ht); this._ht = setTimeout(() => { if (!this.s.help && !this.choiceOpen) this.openHelp(true); }, 1600 + (S.hold || 0) * 1000); }
+    // first time only: the how-to-play card comes right after the title card (see afterTitle); scenes without a title card get it after the transition
+    clearTimeout(this._ht);
+    if (S.player && !this.s.help && this.ctx.ui.chapUntil < 0) this._ht = setTimeout(() => { if (!this.s.help && !this.choiceOpen) this.openHelp(true); }, 300 + (S.hold || 0) * 1000);
   }
   prepare(S, it) {
     if (it._ready) return; it._ready = true;
@@ -549,6 +551,9 @@ export class Game {
     }
   }
   addItem(S, it) { this.prepare(S, it); }
+  afterTitle(S) { if (S === this.S && S.player && !this.s.help && !this.choiceOpen) this.openHelp(true); }
+  // while you read (how to play, an info card, a letter, the journal, the map) the story waits for you
+  storyPaused() { const ui = this.ctx.ui; return this.help.classList.contains('open') || ui.cardOpen || this.jour.classList.contains('open') || this.mapOpen || ui.progOpen; }
   closePanels() {
     const ui = this.ctx.ui; if (ui.cardOpen) ui.closeCard(); if (ui.progOpen) ui.toggleProg(false);
     for (const o of [this.jour, this.help, this.tree, this.detail]) o?.classList.remove('open');

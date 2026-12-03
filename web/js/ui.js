@@ -101,10 +101,10 @@ export class UI {
     if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil + (s.hold || 0)) {
       this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2);
       // the title card comes first: the story clock (subtitles, timed beats) waits until it has faded
-      if (s.kt) s.hold = this.chapHide - 0.2;
+      if (s.kt) s.hold = this.chapHide + 0.8;   // after the card has fully faded (and after the how-to-play card, which pauses the clock)
       document.body.classList.add('chapon');
     }
-    if (this.chapShown && s.t > this.chapHide && this.chap.classList.contains('on')) { this.chap.classList.remove('on'); document.body.classList.remove('chapon'); }
+    if (this.chapShown && s.t > this.chapHide && this.chap.classList.contains('on')) { this.chap.classList.remove('on'); document.body.classList.remove('chapon'); this.ctx.game?.afterTitle?.(s); }
     // subtitles: s.sub (key set by scene) or timed lines
     let key = s.sub ?? null;
     if (key == null && S.lines) for (const [t0, d, k] of S.lines) if (s.t >= t0 && s.t < t0 + d) key = k;
