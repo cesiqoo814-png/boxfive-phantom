@@ -5,6 +5,7 @@ import '../content2.js';
 import { LOC, NIGHTS, QUESTS, QUEST_DONE, ITEMS, REL, MAP_SVG, CHOICES, STORY_ITEMS } from './world.js';
 import { VP, store, vibrate, XHS, TOUCH } from '../platform.js';
 import { openTicketShare } from './ticket-share.js';
+import { renderTicket } from './ticket-art.js';
 
 // Game layer: five nights over a map of the opera house; three relationships; quests; seven endings.
 const SAVE = 'pho.save.v3';
@@ -212,18 +213,27 @@ export class Game {
     const txt = this.ctx.ui.lang === 'en' ? E.text.en : E.text.zh, mm = txt.match(/^[^。.!?！？]*[。.!?！？]?/), line = mm ? mm[0] : txt;
     const box = this.endEl.querySelector('.ge');
     box.innerHTML = `<div class="eg">
-      <button class="tix">
-        <div class="tm"><div class="th"><span>BOX FIVE</span><span>LOGE Nº 5</span></div>
-          <div class="tk">${this.t(T.ui.endingK)} · ${E.num}${first && !again ? ` <b class="new">${this.t({ zh: '新解锁', en: 'New' })}</b>` : ''}</div>
-          <h3>${this.t(E.title)}</h3><p>${line}</p><div class="tt">${this.t({ zh: '点开票根，看完整结局', en: 'Open the stub for the full ending' })} →</div></div>
-        <div class="ts"><i>ADMIT ONE</i><b>${E.num}</b></div>
+      <button class="tix" type="button">
+        <canvas class="ending-print" width="900" height="1200" aria-hidden="true"></canvas>
+        <span class="read-stub">${this.t({ zh: '读完整结局', en: 'Read the ending' })} ↗</span>
       </button>
       <div class="er">
-        <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}${k === id ? ' cur' : ''}"><i>${T.endings[k].num}</i></span>`).join('')}</div>
+        <div class="ending-register">
+          <span class="ending-number">${this.t(T.ui.endingK)} · ${E.num}${first && !again ? ` <b>${this.t({ zh: '新解锁', en: 'New' })}</b>` : ''}</span>
+          <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}${k === id ? ' cur' : ''}"><i>${T.endings[k].num}</i></span>`).join('')}</div>
+        </div>
+        <h3 class="ending-name">${this.t(E.title)}</h3>
+        <p class="ending-line">${line}</p>
+        <button class="share-ticket" type="button">${this.t({ zh: '分享票根', en: 'Share ticket' })} ↗</button>
         <div class="stats">${this.progress().map((p, n) => `<button data-k="${n}"><b>${p.n}<small>/${p.of}</small></b><span>${this.t(p.k)}</span><i style="width:${Math.round(100 * p.n / Math.max(1, p.of))}%"></i></button>`).join('')}</div>
         <div class="tease">${next ? `${this.t({ zh: '下一个结局的线索：', en: 'A clue to the next ending: ' })}<em>${this.t(T.endings[next].hint)}</em>` : this.t({ zh: '七个结局你都找到了。五号包厢永远为你留着。', en: 'All seven endings found. Box Five is yours for ever.' })}</div>
-        <div class="pbb"><button class="share-ticket primary">${this.t({ zh: '分享票根', en: 'Share ticket' })}</button><button class="again">${this.t({ zh: '再来一轮', en: 'Play again' })}</button><button class="treeb">${this.t({ zh: '剧情树', en: 'Story tree' })}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button></div>
+        <div class="pbb"><button class="again">${this.t({ zh: '再来一轮', en: 'Play again' })}</button><button class="treeb">${this.t({ zh: '剧情树', en: 'Story tree' })}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button></div>
       </div></div>`;
+    // Paint the result and enable its controls before drawing the detailed print.
+    const print = box.querySelector('.ending-print');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (print.isConnected && this.endEl.classList.contains('open')) renderTicket(print, id, E);
+    }));
     box.querySelector('.tix').addEventListener('click', () => this.openStub(id));
     box.querySelector('.share-ticket').addEventListener('click', () => openTicketShare(id, E));
     box.querySelectorAll('.stats button').forEach((b) => b.addEventListener('click', () => this.openDetail(+b.dataset.k)));

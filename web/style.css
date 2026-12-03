@@ -656,46 +656,57 @@ body[data-lang="both"] #map .mhk .en { display: none; }
 #map .mhi i { flex: none; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; background: #ffe9c0; transform: translateY(-1px); }
 #map .mhi.letter i { background: #ffc4b6; } #map .mhi.quest i { background: #d4e8ff; } #map .mhi.person i { background: transparent; border: 1.5px solid #ffe9c0; }
 #map .mhi .en { font-style: italic; font-size: 12.5px; } body[data-lang="both"] #map .mhi .zh + .en { display: none; }
-/* ending v5.2: one screen — ticket on the left, endings + six openable tiles + next clue + actions on the right */
-.gend .ge { width: min(1060px, calc(var(--vw, 1vw) * 94)); padding: 0; margin: 0 auto; min-height: 100%; display: flex; align-items: center; }
-.gend .eg { display: flex; align-items: center; width: 100%; padding: 70px 0 24px; }
-.gend .tix { flex: 0 0 44%; display: flex; align-items: stretch; text-align: left; background: linear-gradient(135deg, #e9dcc0, #d8c49c); color: #2a1a0c; border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.55); position: relative; cursor: pointer; transition: transform .3s; margin-right: 34px; }
-.gend .tix:hover { transform: rotate(-1deg) translateY(-2px); }
-.gend .tix .tm { flex: 1; padding: 20px 22px 18px; border-right: 2px dashed rgba(42, 26, 12, .35); }
-.gend .tix .th { display: flex; justify-content: space-between; font-family: var(--cap); font-size: 10px; letter-spacing: .3em; color: #6a4a24; border-bottom: 1px solid rgba(42, 26, 12, .25); padding-bottom: 8px; margin-bottom: 12px; }
-.gend .tix .tk { font-family: var(--cap); font-size: 11px; letter-spacing: .35em; color: #7a1a10; }
-.gend .tix .tk .zh { font-family: var(--zh); letter-spacing: .3em; } body[data-lang="both"] .gend .tix .tk .en { display: none !important; }
-.gend .tix .tk .new { display: inline-block; margin-left: 6px; padding: 0 7px; background: #7a1a10; color: #f3e2bd; font-size: 10px; letter-spacing: .1em; }
-.gend .tix h3 { margin: 8px 0 8px; } .gend .tix h3 .zh { color: #2a1a0c; font-size: 30px; letter-spacing: .2em; font-weight: 600; display: block; } .gend .tix h3 .en { color: #6a4a24; font-size: 18px; display: block; }
-body[data-lang="zh"] .gend .tix h3 .en { display: none; }
-.gend .tix p { font-size: 13px; line-height: 1.75; color: #4a3218; }
-.gend .tix .tt { margin-top: 10px; font-size: 11px; letter-spacing: .1em; color: #7a1a10; }
-body[data-lang="both"] .gend .tix .tt .en { display: none; }
-.gend .tix .ts { width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.gend .tix .ts i { font-style: normal; font-family: var(--cap); font-size: 9px; letter-spacing: .3em; writing-mode: vertical-rl; color: #6a4a24; }
-.gend .tix .ts b { font-family: var(--cap); font-size: 22px; color: #7a1a10; margin-top: 8px; }
-.gend .tix::before, .gend .tix::after { content: ''; position: absolute; right: 54px; width: 20px; height: 20px; border-radius: 50%; background: #0b0907; }
-.gend .tix::before { top: -10px; } .gend .tix::after { bottom: -10px; }
-.gend .er { flex: 1; min-width: 0; }
-.gend .er .ends { margin: 0 0 12px; justify-content: flex-start; }
-.gend .er .stats { margin: 0 -4px 6px; justify-content: flex-start; }
-.gend .er .stats button { position: relative; width: 31.3%; margin: 4px 1%; padding: 9px 10px 11px; border: 1px solid rgba(216, 180, 106, .25); text-align: left; overflow: hidden; transition: background .25s, border-color .25s; }
-.gend .er .stats button:hover { background: rgba(216, 180, 106, .08); border-color: rgba(216, 180, 106, .6); }
-.gend .er .stats button::after { content: '›'; position: absolute; right: 10px; top: 8px; color: rgba(216, 180, 106, .6); font-size: 18px; }
-.gend .er .stats b { display: block; font-family: var(--en); font-size: 24px; font-weight: 500; color: var(--gold); line-height: 1.1; }
-.gend .er .stats b small { font-size: 13px; color: rgba(241, 231, 208, .45); margin-left: 2px; }
-.gend .er .stats span { font-size: 12px; color: rgba(241, 231, 208, .7); }
-body[data-lang="both"] .gend .er .stats .en { display: none; }
-.gend .er .stats i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--gold); opacity: .7; }
-.gend .er .tease { text-align: left; margin: 8px 0 12px; }
-.gend .er .pbb { justify-content: flex-start; margin: 0 -5px; }
-body.compact .gend .eg { padding: 44px 0 10px; }
-body.compact .gend .tix { flex-basis: 42%; margin-right: 18px; } body.compact .gend .tix .tm { padding: 12px 14px 10px; }
-body.compact .gend .tix h3 .zh { font-size: 22px; } body.compact .gend .tix p { font-size: 12px; line-height: 1.6; max-height: 3.2em; overflow: hidden; }
-body.compact .gend .er .ends { margin-bottom: 6px; } body.compact .gend .er .ends span { width: 22px; height: 22px; margin: 0 4px; }
-body.compact .gend .er .stats button { padding: 5px 8px 7px; } body.compact .gend .er .stats b { font-size: 18px; } body.compact .gend .er .stats span { font-size: 11px; }
-body.compact .gend .er .tease { font-size: 12px; margin: 4px 0 6px; } body.compact .gend .pbb button { padding: 6px 12px; margin: 3px; font-size: 13px; }
-body.narrow .gend .eg { flex-direction: column; } body.narrow .gend .tix { margin: 0 0 14px; width: 100%; }
+/* End-of-run playbill: the collectible on the left, the player's result on the right. */
+.gend { background: radial-gradient(ellipse at 22% 45%, #38252a, transparent 59%), #100e0e; }
+.gend .ge, body.compact .gend .ge { width: 91%; max-width: 960px; min-height: 100%; padding: 0; margin: auto; display: flex; align-items: center; }
+.gend .eg { display: flex; align-items: center; width: 100%; padding: 32px 0; }
+.gend .tix { flex: 0 0 36%; min-width: 0; text-align: center; color: var(--cream); margin-right: 6%; }
+.gend .ending-print { display: block; width: auto; height: calc(var(--apph, 100vh) * .71); max-height: 440px; max-width: 100%; object-fit: contain; margin: 0 auto; filter: drop-shadow(0 6px 12px rgba(0,0,0,.4)); }
+.gend .read-stub { display: inline-block; padding: 8px 6px; font-size: 13px; color: #e8d3b3; }
+.gend .er { flex: 1; min-width: 0; color: var(--cream); text-align: left; }
+.gend .ending-register { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #68503f; padding-bottom: 12px; }
+.gend .ending-number { font-family: var(--cap); font-size: 12px; letter-spacing: .12em; color: var(--gold); }
+.gend .ending-number b { margin-left: 4px; font: 12px var(--zh); color: #dfcab0; }
+.gend .er .ends { flex-wrap: nowrap; margin: 0 4px; gap: 0; }
+.gend .er .ends span { width: 17px; height: 17px; margin: 0 5px; }
+.gend .er .ends span i { font: 9px var(--cap); }
+.gend h3.ending-name { margin: 12px 0 4px; line-height: 1.25; }
+.gend .ending-name .zh { font-weight: 500; font-size: 35px; letter-spacing: .1em; }
+.gend .ending-name .en { font-size: 25px; }
+body[data-lang="both"] .gend .ending-name .en { display: inline; margin-left: 12px; font-size: 17px; }
+.gend .ending-line { color: #d7c6b1; font-size: 15px; line-height: 1.5; }
+.gend .share-ticket { display: inline-block; margin: 12px 0; padding: 8px 18px; border-radius: 2px; background: #e7cd98; color: #2d1e13; font-size: 15px; }
+.gend .er .stats { margin: 0 -4px; justify-content: flex-start; }
+.gend .er .stats button { position: relative; width: 31.3%; margin: 3px 1%; padding: 6px 10px 8px; border: 1px solid #5c4838; color: var(--cream); text-align: left; overflow: hidden; }
+.gend .er .stats button:hover { background: #352a22; }
+.gend .er .stats b { display: inline; font-size: 21px; font-family: var(--en); font-weight: 500; color: var(--gold); }
+.gend .er .stats b small { font-size: 12px; color: #baa58b; }
+.gend .er .stats button > span { display: block; color: #e5d4bd; font-size: 12px; }
+.gend .er .stats button > i { position: absolute; bottom: 0; left: 0; height: 2px; background: #c09b64; }
+.gend .er .tease { margin: 10px 0 7px; text-align: left; font-size: 13px; line-height: 1.4; }
+.gend .er .pbb { justify-content: flex-start; gap: 0; margin: 0; }
+.gend .er .pbb button { padding: 6px 0; margin: 0 18px 0 0; letter-spacing: .08em; }
+body[data-lang="both"] .gend .ending-number .en, body[data-lang="both"] .gend .er .tease .en, body[data-lang="both"] .gend .er .pbb .en, body[data-lang="both"] .gend .read-stub .en { display: none !important; }
+body.compact .gend .eg { padding: 10px 0; }
+body.compact .gend .ending-register { padding-bottom: 5px; }
+body.compact .gend .er .ends span { width: 14px; height: 14px; margin: 0 4px; }
+body.compact .gend h3.ending-name { margin: 6px 0 2px; }
+body.compact .gend .ending-name .zh { font-size: 24px; }
+body.compact .gend .ending-name .en { font-size: 18px; }
+body.compact .gend .ending-line { font-size: 13px; }
+body.compact .gend .share-ticket { margin: 6px 0; padding: 6px 14px; font-size: 13px; }
+body.compact .gend .er .stats button { padding: 3px 7px 4px; }
+body.compact .gend .er .stats b { font-size: 17px; }
+body.compact .gend .er .stats button > span { display: inline; margin-left: 6px; font-size: 11px; }
+body.compact .gend .er .stats button { line-height: 1.35; }
+body.compact[data-lang="both"] .gend .ending-name .zh,
+body.compact[data-lang="both"] .gend .ending-name .en { display: inline !important; }
+body.compact[data-lang="both"] .gend .ending-name .en { margin: 0 0 0 10px; font-size: 15px; }
+body.compact .gend .er .tease { margin: 4px 0; font-size: 12px; }
+body.compact .gend .er .pbb button { font-size: 12px; }
+body.narrow:not(.compact) .gend .eg { flex-direction: column; }
+body.narrow:not(.compact) .gend .tix { margin: 0 0 16px; }
+body.narrow:not(.compact) .gend .ending-print { height: calc(var(--apph, 100vh) * .43); }
 
 /* detail popup + ticket stub */
 .gdet { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 46; display: flex; align-items: center; justify-content: center; background: rgba(5, 4, 3, .72); opacity: 0; pointer-events: none; transition: opacity .4s; }

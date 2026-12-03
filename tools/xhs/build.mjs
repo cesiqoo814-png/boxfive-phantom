@@ -6,6 +6,7 @@
 //     --web <dir>    site source (default <repo>/web)
 //     --out <dir>    output root (default <repo>/dist-xhs) -> <out>/pkg and <out>/boxfive-xhs.zip
 //     --no-cache     re-encode audio / re-process GLBs
+//     --ending-page-demo   an isolated preview of the real ending screen with an in-memory playthrough
 //
 // Pipeline (see the skill minitool-zip-builder for the rules this enforces):
 //   esbuild  web/js/main.js -> app.js          classic IIFE, chrome61, minified, no source map, meshopt WASM stubbed out
@@ -35,10 +36,11 @@ const ROOT = path.resolve(HERE, '../..');
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const WEB = path.resolve(arg('--web', path.join(ROOT, 'web')));
-const OUT = path.resolve(arg('--out', path.join(ROOT, 'dist-xhs')));
+const endingPageDemo = argv.includes('--ending-page-demo');
+const OUT = path.resolve(arg('--out', path.join(ROOT, endingPageDemo ? 'dist-xhs-ending-page-demo' : 'dist-xhs')));
 const NO_CACHE = argv.includes('--no-cache');
 const PKG = path.join(OUT, 'pkg');
-const ZIP = path.join(OUT, 'boxfive-xhs.zip');
+const ZIP = path.join(OUT, endingPageDemo ? 'ending-page-demo.zip' : 'boxfive-xhs.zip');
 const CACHE = path.join(OUT, 'cache');
 
 const FFMPEG = process.env.FFMPEG || path.join(os.homedir(), '.local/bin/ffmpeg');
@@ -112,7 +114,7 @@ const resolvePlugin = {
 let appJs;
 try {
   const r = await esbuild.build({
-    entryPoints: [path.join(WEB, 'js/main.js')], bundle: true, format: 'iife', target: ['es2017', 'chrome61'], platform: 'browser',
+    entryPoints: [endingPageDemo ? path.join(HERE, 'ending-page-demo.js') : path.join(WEB, 'js/main.js')], bundle: true, format: 'iife', target: ['es2017', 'chrome61'], platform: 'browser',
     minify: true, charset: 'utf8', legalComments: 'none', sourcemap: false, write: false, plugins: [resolvePlugin], logLevel: 'warning',
     define: { 'process.env.NODE_ENV': '"production"', AbortController: 'window.PHO_ABORT_CONTROLLER' },
   });
@@ -439,7 +441,7 @@ if (errors.length) { log(`\nBUILD FAILED: ${errors.length} error(s) before zippi
   const z = spawnSync('zip', ['-X', '-D', '-9', ZIP, ...names], { cwd: PKG, encoding: 'utf8' });
   if (z.status !== 0) { console.error(z.stderr); process.exit(1); }
 }
-log('  audit_artifact.py on boxfive-xhs.zip'); audit(ZIP);
+log('  audit_artifact.py on ' + path.basename(ZIP)); audit(ZIP);
 const zsize = fs.statSync(ZIP).size;
 if (zsize > 8 * MiB) warn(`zip is ${fmt(zsize)}: over the 8 MiB working target (hard limit 10 MiB)`);
 
@@ -451,7 +453,7 @@ const rows = {}; let textRaw = 0;
 for (const [n, v] of zmap) { const c = cat(n); rows[c] ||= { files: 0, raw: 0, zip: 0 }; rows[c].files++; rows[c].raw += v.raw; rows[c].zip += v.zip; if (/\.(html|css|js|json)$/.test(n)) textRaw += v.raw; }
 log('\n  size            files    on disk    in zip');
 for (const [c, v] of Object.entries(rows)) log(`  ${c.padEnd(32)} ${String(v.files).padStart(3)}  ${fmt(v.raw).padStart(10)}  ${fmt(v.zip).padStart(10)}`);
-log(`  ${'TOTAL boxfive-xhs.zip'.padEnd(32)} ${String(zmap.size).padStart(3)}  ${fmt([...zmap.values()].reduce((a, v) => a + v.raw, 0)).padStart(10)}  ${fmt(zsize).padStart(10)}   (limit 10 MiB, target <= 8 MiB)`);
+log(`  ${('TOTAL ' + path.basename(ZIP)).padEnd(32)} ${String(zmap.size).padStart(3)}  ${fmt([...zmap.values()].reduce((a, v) => a + v.raw, 0)).padStart(10)}  ${fmt(zsize).padStart(10)}   (limit 10 MiB, target <= 8 MiB)`);
 log(`  audio decoded (AAC): ${fmt(audioRaw)}   text (html/css/js) uncompressed: ${fmt(textRaw)}`);
 fs.writeFileSync(path.join(OUT, 'build-report.json'), JSON.stringify({
   zipBytes: zsize, audioDecodedBytes: audioRaw, textBytes: textRaw, warnings,
