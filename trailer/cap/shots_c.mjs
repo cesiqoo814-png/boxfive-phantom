@@ -2,25 +2,18 @@
 const OPT = (i) => `document.querySelectorAll('.gchoice .opt')[${i}]`;
 const SIREN = `(() => { const S = window.__ctx.cur(); S._once.add('siren'); })()`;
 export const SHOTS = [
-  { id: 'c01', query: 'scene=mirror&night=1', warm: 570, frames: 73,   // V 37.47–39.90 wipe the mist: someone is standing behind the glass
+  { id: 'c01', query: 'scene=mirror&night=1', warm: 570, frames: 156,   // V 37.47–42.67 one take: wipe the mist, the hand in the mirror, on the chord the glass opens and we walk in
     prep: `(() => { window.__noask = true; const S = window.__ctx.cur(); S.player.pos.set(0, 0, 1.7); window.__ui('ui-hint'); })()`,
-    cam: `(f, S, ctx) => { const k = __k(f, 0, 73, 'io');
-      __set(S, __mix([0.55, 1.5, 3.3], [0.3, 1.55, 2.35], k), [0.02, 1.42, 0], 40, 0);
-      // zigzag across the glass (u, v on the mirror: 1.3 × 2.3 m, bottom at 0.25)
-      const K = [[4, 0.22, 0.86], [14, 0.8, 0.8], [24, 0.25, 0.68], [34, 0.82, 0.6], [44, 0.3, 0.5], [54, 0.8, 0.42], [64, 0.4, 0.34], [73, 0.7, 0.3]];
-      const uv = __path(f, K), w = [(uv[0] - 0.5) * 1.3, 0.25 + uv[1] * 2.3, 0.01], p = __proj(S, w); __ptr(p[0], p[1], f >= 2);
-      if (f >= 4) for (let j = 0; j < 3; j++) { const q = __path(f - j / 3, K); S.cap.paint(q[0], q[1]); }
-      S.dof = { focus: 2.6, aper: 0.08 }; }` },
-  { id: 'c02', query: 'scene=mirror&night=1', warm: 570, frames: 83,   // V 39.90–42.67 the hand in the mirror; on the chord the glass opens
-    prep: `(() => { window.__noask = true; const S = window.__ctx.cur(); S.player.pos.set(0, 0, 1.7); S.asked = true;
-      for (let v = 0.26; v < 0.92; v += 0.07) for (let u = 0.16; u < 0.9; u += 0.12) S.cap.paint(u + Math.sin(v * 40) * 0.04, v); window.__ui('ui-toast'); })()`,
-    events: { 0: `(() => { const S = window.__ctx.cur(); S.cap.choose(window.__ctx); })()`,
-      29: `(() => { window.__click(); const b = ${OPT(0)}; b.classList.remove('hov'); b.click(); window.__ts = 1.8; })()` },
-    cam: `(f, S, ctx) => { const k = __k(f, 29, 83, 'in');
-      __set(S, __mix([0.3, 1.55, 2.35], [0.2, 1.5, 1.5], k), [0.06, 1.38, -1], 40 + k * 5, 0);
-      const b = ${OPT(0)}; const c = b ? __ctr(b) : [400, 440];
-      const p = __path(f, [[4, 600, 300], [22, c[0] + 26, c[1] + 6], [29, c[0] + 26, c[1] + 6], [44, c[0] + 60, c[1] + 80]]); __ptr(p[0], p[1], f >= 4 && f < 44); if (f < 29) __hov('.gchoice .opt');
-      S.dof = { focus: 2.6 - k * 0.6, aper: 0.08 }; }` },
+    events: { 73: `(() => { const S = window.__ctx.cur(); S.asked = true; window.__ui(); S.cap.choose(window.__ctx); })()`,
+      102: `(() => { window.__click(); const b = ${OPT(0)}; b.classList.remove('hov'); b.click(); window.__ts = 1.8; })()` },
+    cam: `(f, S, ctx) => { const k = __k(f, 0, 73, 'io'), h = __k(f, 73, 102, 'lin'), g = __k(f, 102, 156, 'in');
+      const pos = __mix(__mix([0.55, 1.5, 3.3], [0.3, 1.55, 2.35], k), [0.2, 1.5, 1.45], g * 0.98 + h * 0.02);
+      __set(S, pos, __mix([0.02, 1.42, 0], [0.06, 1.38, -1], g), 40 + g * 5, 0);
+      if (f < 73) { const K = [[4, 0.22, 0.86], [14, 0.8, 0.8], [24, 0.25, 0.68], [34, 0.82, 0.6], [44, 0.3, 0.5], [54, 0.8, 0.42], [64, 0.4, 0.34], [73, 0.7, 0.3]];
+        const uv = __path(f, K), w = [(uv[0] - 0.5) * 1.3, 0.25 + uv[1] * 2.3, 0.01], p = __proj(S, w); __ptr(p[0], p[1], f >= 2); if (f >= 4) for (let j = 0; j < 3; j++) { const q = __path(f - j / 3, K); S.cap.paint(q[0], q[1]); } }
+      else { const b = ${OPT(0)}; const c = b ? __ctr(b) : [400, 440], st = S.__p0 || (S.__p0 = window.__pt.slice());
+        const p = __path(f, [[73, st[0], st[1]], [95, c[0] + 26, c[1] + 6], [102, c[0] + 26, c[1] + 6], [116, c[0] + 60, c[1] + 80]]); __ptr(p[0], p[1], f < 116); if (f < 102) __hov('.gchoice .opt'); }
+      S.dof = { focus: 2.6 - g * 0.6, aper: 0.08 }; }` },
   { id: 'c03', query: 'scene=lake&night=1', pre: SIREN, warm: 720, frames: 127,   // V 42.67–46.90 the lake: the boat, candles rising out of the water (VO)
     cam: `(f, S, ctx) => { const k = __k(f, 0, 127, 'io'), b = S.cap.boat.position;
       __set(S, [b.x + 1.3 - k * 0.5, 2.9 - k * 1.2, b.z + 8.2 - k * 2.4], [b.x * 0.5, 1.15, b.z - 7], 44 - k * 3, 0);

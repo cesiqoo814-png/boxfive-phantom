@@ -1,7 +1,7 @@
 # Sound for the trailer: the Toccata cut to the picture, the Phantom's English voice-over, a few effects.
 # usage: python mix.py [A|B]   → audio/mix.wav (48 kHz stereo) + a level report
 import sys, numpy as np, soundfile as sf, scipy.signal as sg
-R = '/Users/rentamac/Documents/boxfive-trailer/'; SR = 48000; DUR = 3296 / 30; SH = 19 / 30; VOICE = sys.argv[1] if len(sys.argv) > 1 else 'A'
+R = '/Users/rentamac/Documents/boxfive-trailer/'; SR = 48000; DUR = 3527 / 30; SH = 19 / 30; TITLE_END = 3272 / 30; VOICE = sys.argv[1] if len(sys.argv) > 1 else 'A'
 N = int(DUR * SR); rng = np.random.default_rng(7)
 db = lambda x: 10 ** (x / 20)
 def load(p):
@@ -20,7 +20,7 @@ rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
 # ---------- music: flourish 1, a held silence for the voice, then from the pedal on ----------
 m = load(R + 'audio/src/toccata48.wav'); music = np.zeros((N, 2))
 put(music, fade(m[:int(4.15 * SR)], 0, 0.08), 0.0)
-put(music, fade(m[int(12.5 * SR):int((12.5 + DUR - 6.0 + SH) * SR)], 0.01, 0), 6.0 - SH)  # video time = source time − 6.5 s − SH
+put(music, fade(m[int(12.5 * SR):int((12.5 + TITLE_END + 1.5 - 6.0 + SH) * SR)], 0.01, 0.3), 6.0 - SH)  # video time = source time − 6.5 s − SH
 # voice-over cues: (file, first speech s, last speech s, start in the film s, music duck dB)
 VO = [('heavy', 0.64, 2.91, 3.1, 0), ('seat', 0.63, 5.01, 29.75 - SH, -10), ('water', 0.47, 4.02, 43.4 - SH, -8), ('score', 0.63, 3.47, 51.0 - SH, -8), ('mask', 0.51, 2.61, 70.6 - SH, -12), ('kept', 0.46, 3.19, 100.6 - SH, -7)]
 if VOICE == 'B': VO = [('heavy', 0.69, 3.86, 2.6, 0), ('seat', 0.47, 5.41, 29.5 - SH, -10), ('water', 0.57, 3.59, 43.4 - SH, -8), ('score', 0.74, 3.61, 51.0 - SH, -8), ('mask', 0.78, 2.75, 70.6 - SH, -12), ('kept', 0.35, 3.03, 100.6 - SH, -7)]
@@ -31,7 +31,7 @@ for name, s0, s1, at, duck in VO:
     a, b = at - 0.35, at + (s1 - s0) + 0.45
     env = np.clip((t - a) / 0.35, 0, 1) * np.clip((b - t) / 0.6, 0, 1)
     g = np.minimum(g, duck * np.clip(env, 0, 1))
-g += -60 * np.clip((t - (108.3 - SH)) / 2.1, 0, 1) ** 1.6                                        # final fade under the title
+g += -60 * np.clip((t - (TITLE_END - 2.0)) / 2.0, 0, 1) ** 1.5                                        # final fade under the title
 music *= db(g)[:, None]
 
 # ---------- voice: low shelf, a little presence, gentle compression, a dark hall ----------
@@ -71,17 +71,14 @@ put(fx, fade(S('amb_wind')[int(3 * SR):int(5.7 * SR)], 0.15, 0.3), 65.98 - SH, -
 put(fx, fade(S('amb_crowd')[int(6 * SR):int(11.2 * SR)], 0.4, 0.05), 68.6 - SH, -27)
 put(fx, fade(S('sfx_match')[:int(1.6 * SR)], 0.005, 0.6), 31.0 - SH, -22)
 tk = np.arange(int(0.09 * SR)) / SR; tick = (np.sin(2 * np.pi * 1900 * tk) * np.exp(-tk / 0.006) * 0.7 + np.sin(2 * np.pi * 520 * tk) * np.exp(-tk / 0.02))[:, None] * np.ones((1, 2))
-CLICKS = [553, 931, 1074, 1226, 1433, 1749, 2314, 2625, 3228]                                  # v1 frames at 30 fps (shifted below)
+CLICKS = [553, 931, 1052, 1226, 1433, 1749, 1988, 2314, 2625, 3228]                                  # v1 frames at 30 fps (shifted below)
 for f in CLICKS: put(fx, tick, f / 30 - SH, -21)
 
-import os
-if os.environ.get('CODA'):                                                              # the music-box coda after the title
-    pad = np.zeros((int(5.0 * SR), 2)); music, voice, fx = (np.vstack([b, pad]) for b in (music, voice, fx)); N = len(music)
-    put(fx, load(R + 'audio/musicbox_coda.wav')[:int(5.0 * SR)], 3296 / 30 + 0.15, -9)
+put(fx, load(R + 'audio/musicbox_coda.wav'), TITLE_END + 0.1, -9)                             # the music-box coda; its tail rings under the signature
 mix = music + voice + fx
 pk = np.abs(mix).max();
 if pk > 0.97: mix = np.tanh(mix / pk * 1.2) / np.tanh(1.2) * 0.97                          # soft knee only if the sum would clip
-sf.write(R + ('audio/mix_coda.wav' if os.environ.get('CODA') else 'audio/mix.wav'), mix, SR, subtype='PCM_24')
+sf.write(R + 'audio/mix.wav', mix, SR, subtype='PCM_24')
 for nm, bus in (('music', music), ('voice', voice), ('fx', fx)): sf.write(R + f'audio/stem_{nm}.wav', bus, SR, subtype='PCM_16')
 print('peak before limiter %.2f dBFS' % (20 * np.log10(pk)))
 print('VO cue: name, in, out, voice RMS dBFS, music RMS under it dBFS'); [print('  ', r, 'margin %.1f dB' % (r[3] - r[4])) for r in rep]

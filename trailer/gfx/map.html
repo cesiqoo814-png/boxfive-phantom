@@ -51,7 +51,7 @@ let D, OPT, paths = [], pins = {}, wins = {};
 const SX = 1560 / 1000, MX = 180, MY = 58, P = (id) => [MX + D.loc[id].x * SX, MY + D.loc[id].y * SX];
 // when each place lights up (frame): chord 1 = tonight's story, chords 2 and 3 = the open places
 const AT = { roof: 0, office: 17, stage: 19, box5: 21, stable: 33, foyer: 35, dress: 37 };
-const WPOS = { roof: [1235, 255], office: [1640, 250], stable: [470, 760], stage: [1300, 700], foyer: [330, 290], dress: [1690, 620] }, WAT = { roof: 3, office: 17, stable: 33, stage: 64, foyer: 78, dress: 92 };
+const WPOS = { roof: [1235, 255], office: [1640, 250], stable: [470, 760], stage: [1300, 700], foyer: [330, 290], dress: [1690, 620] }, WAT = { roof: 1, office: 17, stable: 33, stage: 50, foyer: 67, dress: 84 };
 window.setup = (data, opt) => {
   D = data; OPT = opt;
   $('#map').innerHTML = D.svg;
@@ -75,14 +75,14 @@ window.render = (f) => {
   if (OPT === 1) { $('#stage').style.transform = `scale(${1.0 + out(k) * 0.05})`; }
   if (OPT === 3) { $('#stage').style.transform = `translateY(${40 - k * 20}px) rotateX(56deg) rotateZ(${-9 + io(k) * 7}deg) scale(${1.08 + k * 0.08})`; }
   if (OPT === 2) {
-    let svgl = ''; const z = io(cl((f - 104) / 29));                                   // the last second pushes into tonight's window: the roof
+    let svgl = ''; const z = io(cl((f - 97) / 36));                                   // the last second pushes into tonight's window: the roof
     for (const [id, w] of Object.entries(wins)) { const a = cl((f - WAT[id]) / 7), pp = P(id), wp = WPOS[id]; w.style.opacity = a; w.style.transform = `scale(${0.6 + 0.4 * back(a)})`;
       if (a > 0) svgl += `<path d="M${pp[0]} ${pp[1]} L${pp[0] + (wp[0] - pp[0]) * out(a)} ${pp[1] + (wp[1] - pp[1]) * out(a)}" stroke="#d8b46a" stroke-width="1.5" opacity=".6" fill="none"/>`; }
     $('#links').innerHTML = svgl;
     const wr = WPOS.roof, s = 1 + z * 5.4; $('#stage').style.transformOrigin = `${wr[0]}px ${wr[1]}px`; $('#stage').style.transform = `translate(${(960 - wr[0]) * z}px, ${(540 - wr[1]) * z}px) scale(${s})`;
     for (const id of Object.keys(AT)) if (WAT[id] !== undefined && pins[id]) pins[id].classList.toggle('on', f >= Math.min(AT[id], WAT[id]));
   }
-  const mo = cl((f - 20) / 10) * (OPT === 2 ? cl((100 - f) / 10) : 1); $('#mech').style.opacity = mo; $('#mech').style.transform = `translateY(${(1 - mo) * 10}px)`;
+  const mo = cl((f - 20) / 10) * (OPT === 2 ? cl((96 - f) / 10) : 1); $('#mech').style.opacity = mo; $('#mech').style.transform = `translateY(${(1 - mo) * 10}px)`;
 };
 </script>
 </body>

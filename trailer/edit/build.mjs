@@ -5,14 +5,15 @@ const R = '/Users/rentamac/Documents/boxfive-trailer/', FF = process.env.HOME + 
 export const EDL = [['a01', 72], ['a02', 93], ['a05', 39], ['a06', 32], ['a07', 268], ['b01', 152], ['b02', 151], ['b03', 75], ['b04', 127], ['b05', 96],
   ['c01', 73], ['c02', 83], ['c03', 127], ['c04', 108], ['c05', 114], ['c06', 126], ['c07', 92], ['d01', 61], ['d06', 36], ['d07', 36], ['d02', 79], ['d03', 154], ['d04', 59], ['d05', 75], ['blk116', 116],
   ['e01', 70], ['e02', 142], ['e03', 130], ['e04', 180], ['e05', 141], ['e06', 189]];
-// variants: MAP=1|2|3 picks the map segment, CODA=1 appends the music-box coda
-{ const M = process.env.MAP || '1', i = EDL.findIndex((c) => c[0] === 'd01');
+// v4: the mirror is one take (c01 holds c02), the map is option 2 (windows), the title is trimmed, then the music-box coda and the end signature
+{ const M = process.env.MAP || '2', i = EDL.findIndex((c) => c[0] === 'd01');
   if (M === '2') EDL.splice(i, 3, ['map2', 133]); else EDL.splice(i, 1, ['map' + M, 61]);
-  if (process.env.CODA) EDL.push(['g01', 150]); }
+  const c = EDL.findIndex((x) => x[0] === 'c01'); EDL.splice(c, 2, ['c01', 156]);
+  EDL[EDL.length - 1] = ['e06', 165]; EDL.push(['g01', 150], ['blk105', 105]); }
 const total = EDL.reduce((a, c) => a + c[1], 0);
 if (process.argv[1].endsWith('build.mjs')) {
   const [, , name = 'cut', mode = 'final'] = process.argv;
-  if (!existsSync(R + 'out/blk116.mp4')) spawnSync(FF, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=black:s=1920x1080:r=30', '-frames:v', '116', '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', R + 'out/blk116.mp4']);
+  for (const n of [116, 105]) if (!existsSync(R + `out/blk${n}.mp4`)) spawnSync(FF, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=black:s=1920x1080:r=30', '-frames:v', String(n), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', R + `out/blk${n}.mp4`]);
   const ins = []; EDL.forEach(([id]) => ins.push('-i', R + `out/${id}.mp4`));
   const OV = R + 'out/' + (process.env.OVERLAY || 'overlay.mov'), AU = R + 'audio/' + (process.env.MIX || 'mix.wav');
   const n = EDL.length, ov = existsSync(OV), au = existsSync(AU);

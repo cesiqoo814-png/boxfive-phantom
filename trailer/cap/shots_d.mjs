@@ -16,13 +16,17 @@ export const SHOTS = [
     prep: `(() => { window.__ui('ui-marks', 'ui-toast'); })()`,
     events: { 2: `(() => { window.__ctx.game.quest('cesar', 0); })()` },
     cam: `(f, S, ctx) => { const k = __k(f, 0, 36, 'lin'); __set(S, __mix([0.5, 1.62, 7.0], [0.2, 1.6, 6.0], k), [-0.5, 1.15, -3], 52, 0); S.dof = { focus: 5, aper: 0.05 }; ctx.grade.exposure = 1.35; }` },
-  { id: 'd02a', query: 'scene=roof&night=2', warm: 820, frames: 40,   // V 66.00–67.3 a rose in the snow; on the second chord it is picked up and the wind takes the petals
-    prep: `(() => { const S = window.__ctx.cur(); S.player.pos.set(2.6, 0, -0.6); S.cap.petals.material.size = 0.05; window.__ui('ui-marks', 'ui-lab'); })()`,
-    events: { 17: `(() => { const S = window.__ctx.cur(); window.__click(); S.cap.blow(window.__ctx); S._timers = []; window.__ts = 0.5; window.__ui(); })()` },
-    cam: `(f, S, ctx) => { const k = __k(f, 17, 40, 'io'), a = __k(f, 0, 17, 'out');
-      __set(S, [2.95 - a * 0.1, 0.72 + k * 0.1, 0.25 - a * 0.15], __mix([1.6, 0.14, -1.8], [2.3, 0.95, -1.9], k), 38 + k * 3, 0);
-      const it = S.items.find((i) => i.id === 'rose'), sp = ctx.game.screenOf(it, S); const p = __path(f, [[0, 700, 190], [12, sp.x + 3, sp.y + 4], [17, sp.x + 3, sp.y + 4], [30, sp.x + 40, sp.y + 70]]); __ptr(p[0], p[1], f < 30);
-      S.dof = { focus: 2.3, aper: 0.14 }; ctx.grade.exposure = 1.1; }` },
+  { id: 'd02a', query: 'scene=roof&night=2', warm: 820, frames: 40,   // V 66.00–67.3 the lovers from the front; behind them a rose is picked up and the wind takes the petals wide across the sky
+    prep: `(() => { const S = window.__ctx.cur(), C = S.cap, X = -0.9, Z = -4.6; C.rose.position.set(X, 0.03, Z); C.roseHit.position.set(X, 0.03, Z); S.items.find((i) => i.id === 'rose').at.set(X, 0.13, Z); S.player.pos.set(0.2, 0, -2.2);
+      let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < C.pv.length; i++) { C.pp[i * 3] = X + (r() - 0.5) * 0.3; C.pp[i * 3 + 1] = 0.1; C.pp[i * 3 + 2] = Z + (r() - 0.5) * 0.3; C.pv[i].set((r() - 0.5) * 11 - 2.5, 1.0 + r() * 6.5, (r() - 0.4) * 5); }
+      C.pg.attributes.position.needsUpdate = true; C.petals.frustumCulled = false; const T3 = window.__ctx.THREE, cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.translate(32, 32); g.rotate(0.6); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 0, 26, 15, 0, 0, 7); g.fill();
+      const M = C.petals.material; M.map = new T3.CanvasTexture(cv); M.alphaTest = 0.4; M.size = 0.13; M.color.setRGB(0.95, 0.04, 0.09); M.needsUpdate = true; window.__ui('ui-marks', 'ui-lab'); })()`,
+    events: { 8: `(() => { const S = window.__ctx.cur(); window.__click(); S.cap.blow(window.__ctx); S._timers = []; window.__ts = 0.9; window.__ui(); })()` },
+    cam: `(f, S, ctx) => { const k = __k(f, 0, 40, 'lin'), u = __k(f, 8, 40, 'io'); S.cap.ph.userData.dis(0);
+      __set(S, __mix([1.6, 1.5, 2.4], [1.45, 1.55, 1.9], k), __mix([0.2, 1.75, -3.4], [0.2, 2.35, -3.4], u), 42, 0);
+      const it = S.items.find((i) => i.id === 'rose'), sp = ctx.game.screenOf(it, S); const p = __path(f, [[0, 600, 470], [6, sp.x + 3, sp.y + 4], [8, sp.x + 3, sp.y + 4], [22, sp.x + 40, sp.y + 60]]); __ptr(p[0], p[1], f >= 2 && f < 22);
+      S.dof = { focus: 5.6, aper: 0.05 }; ctx.grade.exposure = 1.12; }` },
   { id: 'd02b', query: 'scene=roof&night=2', warm: 820, frames: 51,   // V 66.9–68.63 the third chord: the one who listens, alone under the statue
     prep: `(() => { const S = window.__ctx.cur(); S.cap.blow(window.__ctx); S._timers = []; })()`, warm2: 150,
     cam: `(f, S, ctx) => { const k = __k(f, 0, 51, 'out'); S.cap.ph.userData.dis(0);

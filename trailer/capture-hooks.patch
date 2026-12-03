@@ -143,14 +143,14 @@ index 92847a6..f5f4af1 100644
      S.update = (dt, ctx) => {
        const t = S.t;
 diff --git a/web/js/scenes/roof.js b/web/js/scenes/roof.js
-index 5bb0338..d357cb1 100644
+index 5bb0338..9b622a6 100644
 --- a/web/js/scenes/roof.js
 +++ b/web/js/scenes/roof.js
 @@ -127,6 +127,7 @@ export default {
        S.sayNow(r === 'stay' ? 'stayed' : 'left', 6); Pl.shot(null); Pl.locked = false;
        ctx.game.objective({ zh: '雪地里有一枝玫瑰：点击拾起', en: 'There is a rose in the snow — click to pick it up' }); S.goal = roseHit.position.clone();
      }
-+    S.cap = { ph, raoul, apollo, apex, blow, sn, petals, rose: r };   // trailer capture only
++    S.cap = { ph, raoul, apollo, apex, blow, sn, petals, rose: r, pv, pp, pg, roseHit };   // trailer capture only
      S.enter = (ctx) => {
        if (roam) { ctx.audio.stopMusic(2); ctx.audio.amb('windrec', { gain: 0.6 }); S.say('r1', 6); S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 想去别处就打开地图', en: 'Look around — open the map to go elsewhere' })); return; }
        ctx.audio.music('roof', { gain: 0.8, verb: 0.4 }); ctx.audio.amb('windrec', { gain: 0.6 });

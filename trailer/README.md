@@ -1,12 +1,13 @@
-# BOX FIVE trailer (16:9, 1:50) — work in progress
+# BOX FIVE trailer (16:9, 1:58) — work in progress
 
-A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v3 is in `options/trailer_v3.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v3_1080p.mp4`).
+A trailer for 小红书 made entirely from real in-game footage: every shot is the game itself, driven frame by frame by a virtual clock with a scripted camera. Cut v4 is in `v4/trailer_v4.mp4` (720p preview with sound). The 1080p master is too large for Git and stays on the capture Mac (`~/Documents/boxfive-trailer/out/boxfive_trailer_v4_1080p.mp4`).
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
-| `options/` | The review page for cut v3: the preview film, three looks for the mechanic lines, three map-segment options, the ending with and without the music-box coda |
+| `v4/` | The review page for cut v4: the preview film and two end-signature options |
+| `options/` | The round-3 options page (three looks for the mechanic lines, three map-segment options, the ending with and without the coda) |
 | `page/` | The earlier review page (voice audition clips) |
 | `cap/lib.mjs`, `cap/run.mjs` | Capture: Playwright opens the game with `?fixed`, a shim steps timers, rAF and CSS animations one frame at a time, PNG frames are piped to ffmpeg. `run.mjs <shots file> [ids]` records shots |
 | `cap/shots_a.mjs` … `shots_e.mjs` | The 31 shots in film order (camera scripts, cursor paths, the clicks on the game's real choice buttons) |
@@ -23,7 +24,7 @@ A trailer for 小红书 made entirely from real in-game footage: every shot is t
 
 1. Apply `capture-hooks.patch` to a scratch copy of the repo and serve its `web/` folder on port 8797.
 2. `cd cap && node run.mjs shots_a.mjs` (then b, c, d, e) → clips in `out/`. Needs `playwright` in `cap/node_modules` and ffmpeg.
-3. `node overlay.mjs` → `out/overlay_0_3296.mov`; rename it `out/overlay.mov`.
+3. `node overlay.mjs` → `out/overlay_0_3527.mov`; pass it as `OVERLAY=overlay_0_3527.mov` to the build.
 4. `python tools/mix.py A` → `audio/mix.wav` (needs numpy, scipy, soundfile, and the game's audio decoded to `audio/src/*.wav`).
 5. `node edit/build.mjs <name> [preview]`.
 
@@ -35,8 +36,8 @@ Video time = Toccata source time − 7.13 s from the pedal note on (source 12.5 
 
 ## Open points
 
-- Nobody has listened to the mix yet: levels were set by meter only (voice about 11–19 dB above the music under it, −15 LUFS overall). Voice A is chosen.
-- v3 uses mechanic-line look A, map option 1 and the organ ending. Looks B/C, map options 2/3 and the music-box coda are ready to swap in.
+- Nobody has listened to the mix yet: levels were set by meter only (−15 LUFS overall). Voice A is chosen.
+- v4: mechanic-line look A, map option 2 (windows), the music-box coda, and an end signature (`wm` in `overlay.mjs`, `WM=H|V`; fonts Zhi Mang Xing and Ma Shan Zheng, SIL OFL). Horizontal or vertical is still to be chosen.
 
 ## Credits to carry into the post
 

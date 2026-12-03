@@ -64,6 +64,19 @@ body.mC #mech .card::before { content: ''; position: absolute; inset: 7px; borde
 body.mC #mech .k { font-family: var(--cap); font-size: 16px; letter-spacing: .45em; color: var(--gold); margin-bottom: 12px; } body.mC #mech .k .zh { font-size: 17px; margin-right: 14px; } body.mC #mech .k::before { content: '◆'; font-size: 11px; margin-right: 16px; vertical-align: 2px; }
 body.mC #mech .l { font-family: var(--zh); font-size: 46px; letter-spacing: .16em; color: var(--cream); }
 body.mC #mech .e { margin-top: 6px; font-style: italic; font-size: 31px; color: var(--gold); }
+
+/* end signature (watermark): the author's ID in brush script, two layouts: body.wH (horizontal) / body.wV (vertical with a seal) */
+@font-face { font-family: 'ZhiMang'; src: url(fonts/ZhiMangXing-Regular.ttf); }
+@font-face { font-family: 'MaShan'; src: url(fonts/MaShanZheng-Regular.ttf); }
+@font-face { font-family: 'LiuJian'; src: url(fonts/LiuJianMaoCao-Regular.ttf); }
+@font-face { font-family: 'LongCang'; src: url(fonts/LongCang-Regular.ttf); }
+#wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; }
+#wm .name { display: flex; }
+#wm .name span { display: inline-block; background: linear-gradient(180deg, #fff1cf 0%, #e9c77c 48%, #b98a3a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(216, 170, 90, .28)); }
+body.wH #wm .name { font-family: var(--wf, 'ZhiMang'); font-size: 150px; letter-spacing: .06em; }
+body.wH #wm .rule { position: absolute; left: 50%; top: 660px; height: 1px; width: 0; background: linear-gradient(to right, transparent, #d8b46a, transparent); transform: translateX(-50%); }
+body.wV #wm .name { font-family: var(--wf, 'MaShan'); font-size: 118px; flex-direction: column; line-height: 1.08; align-items: center; }
+body.wV #wm .seal { position: absolute; left: 50%; margin-left: 84px; top: 742px; width: 58px; height: 58px; border-radius: 7px; background: #9c1a1a; color: #f6e3c8; font-family: 'MaShan'; font-size: 25px; line-height: 27px; display: flex; align-items: center; justify-content: center; text-align: center; box-shadow: 0 0 18px rgba(156, 26, 26, .45); opacity: 0; }
 </style>
 </head>
 <body>
@@ -73,6 +86,7 @@ body.mC #mech .e { margin-top: 6px; font-style: italic; font-size: 31px; color: 
 <div id="mech"></div>
 <div id="sub"></div>
 <div id="blk"></div>
+<div id="wm"><div class="name"></div><div class="rule"></div><div class="seal"></div></div>
 <script>
 // Everything here is driven by one function: render(f), f = frame at 30 fps. D = data injected by overlay.mjs (strings taken from the game's own copy).
 const cl = (x) => Math.max(0, Math.min(1, x)), io = (x) => x * x * (3 - 2 * x), out = (x) => 1 - (1 - x) * (1 - x);
@@ -80,7 +94,7 @@ const fade = (f, a, b, i = 9, o = 9) => cl((f - a) / i) * cl((b - f) / o);
 const $ = (s) => document.querySelector(s);
 let D = null, lastSub = -1, lastCap = -1, lastMech = -1;
 window.setup = (data) => {
-  D = data; document.body.className = 'm' + (D.mechStyle || 'A');
+  D = data; document.body.className = 'm' + (D.mechStyle || 'A') + (D.wm ? ' w' + D.wm.kind : ''); if (D.wm) { $('#wm .name').innerHTML = [...D.wm.text].map((c) => `<span>${c}</span>`).join(''); $('#wm .seal').innerHTML = D.wm.seal || ''; if (D.wm.font) document.body.style.setProperty('--wf', D.wm.font); }
   // tickets
   const pos = D.fate.tix, rot = [-3.5, 1.5, 3, 2.5, -2, 2, -3];
   $('#tks').innerHTML = D.endings.map((e, i) => `<div class="tk7${i ? ' lock' : ''}" style="left:${pos[i][0]}px;top:${pos[i][1]}px" data-r="${rot[i]}"><div class="tm"><div class="th"><span>BOX FIVE</span><span>LOGE Nº 5</span></div>
@@ -88,6 +102,14 @@ window.setup = (data) => {
   $('#found').innerHTML = `<span class="zh">${D.found.zh}</span><b>1 / 7</b>${D.found.en}`;
 };
 window.render = (f) => {
+  // end signature
+  if (D.wm) { const W = D.wm, t = f - W.a, on = t >= 0 && f <= W.b; $('#wm').style.opacity = on ? cl((W.b - f) / 14) : 0;
+    if (on) { const sp = document.querySelectorAll('#wm .name span'), n = sp.length;
+      sp.forEach((e, i) => { const k = cl((t - 6 - i * W.step) / W.dur), o = io(k);
+        if (W.kind === 'H') { e.style.opacity = o; e.style.clipPath = `inset(0 ${(1 - out(k)) * 100}% 0 0)`; e.style.transform = `translateX(${(1 - out(k)) * -14}px)`; }
+        else { e.style.opacity = o; e.style.clipPath = `inset(0 0 ${(1 - out(k)) * 100}% 0)`; e.style.transform = `translateY(${(1 - out(k)) * -12}px)`; } e.style.filter = `drop-shadow(0 0 22px rgba(216, 170, 90, .28)) blur(${(1 - o) * 5}px)`; });
+      const done = cl((t - 6 - n * W.step - W.dur * 0.4) / 14);
+      if (W.kind === 'H') $('#wm .rule').style.width = out(done) * 520 + 'px'; else { const s = $('#wm .seal'); s.style.opacity = done; s.style.transform = `scale(${1 + (1 - out(done)) * 0.5}) rotate(${-4 + (1 - out(done)) * -8}deg)`; } } }
   // black: in at the very start, out at the very end, and a breath between the explosion and the last night
   let b = 0;
   for (const [a, c, d, e] of D.black) { if (f >= a && f <= e) b = Math.max(b, f < c ? cl((f - a) / Math.max(1, c - a)) : f <= d ? 1 : 1 - cl((f - d) / Math.max(1, e - d))); }
@@ -123,7 +145,7 @@ window.render = (f) => {
   // tickets
   const T = D.tix, to = fade(f, T.a, T.b, 1, 1) > 0 ? 1 : 0; $('#tix').style.opacity = to;
   if (to) { document.querySelectorAll('.tk7').forEach((e, i) => { const h = T.hits[i], k = cl((f - h) / 5), r = +e.dataset.r; e.style.opacity = f >= h ? 1 : 0; e.style.transform = `rotate(${r + (1 - out(k)) * 6}deg) scale(${1.12 * (1 + (1 - out(k)) * 0.35)})`; e.querySelector('.fl').style.opacity = f >= h ? Math.max(0, 0.85 - (f - h) / 7) : 0; });
-    $('#found').style.opacity = fade(f, T.hits[6] + 4, T.b + 30, 6, 1); }
+    $('#found').style.opacity = D.hideFound ? 0 : fade(f, T.hits[6] + 4, T.b + 30, 6, 1); }
 };
 </script>
 </body>

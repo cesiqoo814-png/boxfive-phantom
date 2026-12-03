@@ -1,7 +1,7 @@
 // ACT 4 — the mirror room, the last choice, the empty chair, the title (V 82.10–110.50). Music: the last run, the long quiet passage, the final chords.
 const OPT = (i) => `document.querySelectorAll('.gchoice .opt')[${i}]`;
 const NOTE = `S.items.find((i) => i.id === 'note')`;
-const N5 = { night: 5, E: 1, C: 0, R: 0, flags: { box5: 'stay', mirror: 'take', unmask: 'take', redDeath: 'follow', raoulTrapped: true } };
+const N5 = { night: 5, E: 0, C: 0, R: 0, flags: { box5: 'leave', mirror: 'take', unmask: 'take', redDeath: 'follow', raoulTrapped: true } };
 export const SHOTS = [
   { id: 'e01', query: 'scene=cell&night=5', save: N5, warm: 430, frames: 70,    // V 82.10–84.43 six walls of mirror: one iron tree becomes a forest
     cam: `(f, S, ctx) => { const k = __k(f, 0, 70, 'lin'), a = 0.55 + k * 0.5;
