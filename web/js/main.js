@@ -250,6 +250,13 @@ addEventListener('pointerup', (e) => {
   if (click && !r && curS && ctx.game) { if (!ctx.game.floorClick(curS, ctx) && curS.sub && !ctx.game.choiceOpen) curS.skip?.(); }
 });
 addEventListener('keydown', (e) => {
+  if (document.body.dataset.intro) {
+    if (document.body.dataset.intro === 'title' && ['Enter', ' '].includes(e.key)) {
+      e.preventDefault();
+      if (!e.repeat) ui.finishPrologueTitle();
+    }
+    return;
+  }
   if (ui.cardOpen) { if (e.key === 'Escape' || e.key === ' ') { ui.closeCard(); e.preventDefault(); } return; }
   if (ui.progOpen && e.key === 'Escape') { ui.toggleProg(false); return; }
   if (ctx.game?.jour.classList.contains('open') && e.key === 'Escape') { ctx.game.jour.classList.remove('open'); return; }

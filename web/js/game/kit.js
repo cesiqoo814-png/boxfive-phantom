@@ -26,6 +26,7 @@ export function explorer(S, camera, o) {
   S.tween = (dur, fn, done) => { (S._tw ||= []).push({ t0: S.t, dur, fn, done }); };
   S.afterLines = (fn, pad = 0.6) => { S._after = { fn, pad, at: -1 }; };
   S.tickKit = (dt, ctx) => {
+    if (document.body.dataset.intro && S === ctx.cur()) return;
     if (ctx?.game?.storyPaused?.()) S.hold = (S.hold || 0) + dt;
     if (S._tw) for (let i = S._tw.length - 1; i >= 0; i--) { const w = S._tw[i], k = Math.min(1, (S.t - w.t0) / w.dur); w.fn(k * k * (3 - 2 * k)); if (k >= 1) { S._tw.splice(i, 1); w.done?.(ctx); } }
     const k = K();

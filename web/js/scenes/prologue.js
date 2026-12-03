@@ -45,7 +45,7 @@ function wheelchair() {
   return G;
 }
 const T_OBJ = {
-  explore: { zh: '四处看看：拍品摆在舞台上', en: 'Look around — the lots are on the stage' },
+  musicbox: { zh: '给舞台上的 665 号猴子音乐盒上弦', en: 'Wind Lot 665, the monkey music box on stage' },
   box: { zh: '去五号包厢：走到池座左侧那扇发光的门', en: 'Go to Box Five — the glowing door at the left of the stalls' },
   light: { zh: '走上舞台，点亮 666 号吊灯', en: 'Climb onto the stage and light Lot 666, the chandelier' },
 };
@@ -120,8 +120,8 @@ export default {
     item(S, { id: 'lot664', at: W(t664, [0, 0.95, 0]), card: 'lot664', reach: 2.6 });
     item(S, { id: 'wheel', at: W(wc, [0, 0.9, 0]), card: 'oldraoul', reach: 2.6 });
     const boxItem = item(S, { id: 'lot665', at: W(t665, [0, 1.15, 0]), label: { zh: '665 号：猴子音乐盒', en: 'Lot 665: the monkey music box' }, verb: { zh: '给它上弦', en: 'Wind it' }, reach: 2.4, use: (ctx) => playBox(ctx) });
-    item(S, { id: 'lot665c', at: W(t665, [0.35, 0.95, 0.25]), card: 'musicbox', reach: 2.6, gs: 0.14 });
-    item(S, { id: 'lot666', at: restPos.clone().add(new THREE.Vector3(0, -2.6, 2.4)), hr: 1.2, label: { zh: '666 号：盖着布的吊灯', en: 'Lot 666: the shrouded chandelier' }, verb: { zh: '点亮它', en: 'Light it' }, reach: 4.5, once: true, when: () => S.phase === 'explore' && S.t > 6, use: (ctx) => restore(ctx) });
+    item(S, { id: 'lot665c', at: W(t665, [0.35, 0.95, 0.25]), card: 'musicbox', reach: 2.6, gs: 0.14, when: () => !!ctx.game.flag('auction') });
+    item(S, { id: 'lot666', at: restPos.clone().add(new THREE.Vector3(0, -2.6, 2.4)), hr: 1.2, label: { zh: '666 号：盖着布的吊灯', en: 'Lot 666: the shrouded chandelier' }, verb: { zh: '点亮它', en: 'Light it' }, reach: 4.5, once: true, when: () => S.phase === 'explore' && !!ctx.game.flag('auction'), use: (ctx) => restore(ctx) });
     item(S, { id: 'door', at: W(door, [0, 1.3, 0.2]), hr: 1.1, walk: false, label: { zh: '通往包厢的门', en: 'Door to the boxes' }, verb: { zh: '去五号包厢', en: 'Go to Box Five' }, reach: 2.2, once: true, when: () => S.phase === 'restored', use: (ctx) => { ctx.audio.sfx('cloth'); ctx.next(); } });
     item(S, { id: 'ch2', at: hangPos.clone().add(new THREE.Vector3(2.6, -2.4, 0)), hr: 1.4, card: 'lot666', reach: 40, when: () => S.phase === 'restored' });
 
@@ -129,13 +129,15 @@ export default {
       ctx.audio.sfx('wind_up'); box.userData.playing = true;
       const cue = ctx.audio.music('musicbox', { gain: 0.9, verb: 0.35, restart: true });
       if (cue) cue.onBeat = () => { box.userData.crash(); ctx.audio.sfx('cymbal'); };
-      boxItem.done = false; S.sayNow('boxplays', 6);
+      S.sayNow('boxplays', 6);
       if (!S.asked) {
         S.asked = true;
+        ctx.game.objective(null); S.goal = null;
         S.later(5.5, async (ctx) => {
           const r = await ctx.game.choice({ title: { zh: '“665 号，起拍三十法郎。”', en: '“Lot 665. Thirty francs to start.”' }, sub: { zh: '轮椅上的老先生正要举牌。', en: 'The old man in the wheelchair is raising his paddle.' },
             options: [{ id: 'bid', label: { zh: '举牌出价', en: 'Raise your paddle' }, note: { zh: '把它带走', en: 'Take it home' } }, { id: 'let', label: { zh: '让给他', en: 'Let him have it' }, note: { zh: '它本来就该是他的', en: 'It was always his' } }] });
           ctx.game.flag('auction', r); if (r === 'bid') ctx.game.give('musicbox'); else ctx.game.flag('oldRaoul', true); S.sayNow(r === 'bid' ? 'bought' : 'letgo', 6);
+          ctx.game.objective(T_OBJ.light); S.goal = new THREE.Vector3(0.2, 0, -1.6);
         });
       }
     }
@@ -149,8 +151,9 @@ export default {
     S.enter = (ctx) => {
       ctx.audio.amb('room'); ctx.audio.stopMusic(2);
       S.say('l1', 6.5); S.say('l2', 6.5);
-      S.later(1.5, (ctx) => { ctx.game.objective(T_OBJ.explore); S.goal = new THREE.Vector3(0, 0, -0.2); });
-      S.later(40, (ctx) => { if (S.phase === 'explore') { ctx.game.objective(T_OBJ.light); S.goal = new THREE.Vector3(0.2, 0, -1.6); } });
+      S.later(1.5, (ctx) => {
+        if (!S.asked) { ctx.game.objective(T_OBJ.musicbox); S.goal = boxItem.at; }
+      });
       if (ctx.Q.get('ph') === 'r') S.later(0.5, restore);
     };
     zone(S, [0, 0, 3.2], 1.6, () => S.say('stage', 6));

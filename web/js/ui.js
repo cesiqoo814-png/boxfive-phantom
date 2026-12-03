@@ -23,6 +23,8 @@ export class UI {
     this.sub = $('#sub'); this.hint = $('#hint'); this.hotsEl = $('#hots'); this.card = $('#card');
     this.chap = $('#chapter'); this.nextBtn = $('#next'); this.ring = $('#ring'); this.prog = $('#prog');
     this.where = $('#where');
+    this.chapterContinue = $('#chapterContinue');
+    this.chapterContinue.addEventListener('click', () => this.finishPrologueTitle());
     // language toggle
     for (const b of document.querySelectorAll('[data-setlang]')) b.addEventListener('click', () => this.setLang(b.dataset.setlang));
     this.setLang(this.lang);
@@ -75,6 +77,13 @@ export class UI {
     const G = this.ctx?.game; if (!v && G?.endedId) setTimeout(() => { if (G.endedId && !G.endEl.classList.contains('open')) G.ending(G.endedId, true); }, 60);
   }
   sceneChange(i, def, list) {
+    delete document.body.dataset.intro;
+    this.chapterContinue.hidden = true;
+    this.chap.classList.remove('on');
+    if (def.id === 'prologue') {
+      document.body.dataset.intro = 'burn';
+      this.chapterContinue.innerHTML = this.t({ zh: '点击屏幕继续', en: 'Tap to continue' });
+    }
     this.scenes = list; this.cur = i; this.buildProg();
     this.clearHots(); this.sub.classList.remove('on'); document.body.classList.remove('chapon', 'subon'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
     this.nextBtn.classList.remove('on');
@@ -94,9 +103,31 @@ export class UI {
       this.chapShown = false;
     } else this.chapUntil = -1;
   }
+  finishPrologueTitle() {
+    if (document.body.dataset.intro !== 'title') return;
+    document.body.dataset.intro = 'help';
+    this.chapterContinue.hidden = true;
+    this.chap.classList.remove('on');
+    document.body.classList.remove('chapon');
+    this.ctx.game.openHelp(true);
+  }
   clearHots() { for (const [, h] of this.hots) h.el.remove(); this.hots.clear(); }
   update(dt, s, ctx) {
     const def = s.def, S = T.scenes[def.id] || {};
+    const intro = document.body.dataset.intro;
+    if (intro) {
+      if (intro === 'burn' && s.t >= this.chapUntil + (s.hold || 0)) {
+        document.body.dataset.intro = 'title';
+        this.chapShown = true;
+        this.chapHide = s.t + (def.chapterDur || 4.2);
+        this.chap.classList.add('on');
+        document.body.classList.add('chapon');
+        this.chapterContinue.hidden = false;
+      } else if (intro === 'title' && s.t >= this.chapHide) {
+        this.finishPrologueTitle();
+      }
+      return;
+    }
     // chapter card
     if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil + (s.hold || 0)) {
       this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2);

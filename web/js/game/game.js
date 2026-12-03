@@ -77,7 +77,11 @@ export class Game {
     nav.insertBefore(this.jbtn, nav.firstChild);
     this.hbtn = el('button', 'ghbtn', '?'); nav.insertBefore(this.hbtn, nav.firstChild);
     this.hbtn.addEventListener('click', () => this.openHelp());
-    for (const [o, cls] of [[this.help, 'gh'], [this.tree, 'gt']]) { o.querySelector('.x').addEventListener('click', () => o.classList.remove('open')); o.addEventListener('click', (e) => { if (e.target === o) o.classList.remove('open'); }); }
+    for (const o of [this.help, this.tree]) {
+      const close = () => o === this.help ? this.closeHelp() : o.classList.remove('open');
+      o.querySelector('.x').addEventListener('click', close);
+      o.addEventListener('click', (e) => { if (e.target === o) close(); });
+    }
     this.jbtn.addEventListener('click', () => this.openJournal());
     this.jour.querySelector('.x').addEventListener('click', () => this.jour.classList.remove('open'));
     this.jour.addEventListener('click', (e) => { if (e.target === this.jour) this.jour.classList.remove('open'); });
@@ -298,9 +302,15 @@ export class Game {
       <div class="hrows">${rows.map(([ic, a, b]) => `<div><i>${ic}</i><b>${this.t(a)}</b><span>${this.t(b)}</span></div>`).join('')}</div>
       <p class="hn">${this.t({ zh: '每一夜先打开地图：金色闪烁的是今晚的主线，亮着的地点可以先去逛。你的选择会改变后面的故事。', en: 'Each night starts on the map: the pulsing gold place is tonight’s story; lit places are free to explore. Your choices change what comes later.' })}</p>
       ${first ? `<button class="hgo">${this.t({ zh: '知道了', en: 'Got it' })}</button>` : ''}`;
-    const go = this.help.querySelector('.hgo'); if (go) go.addEventListener('click', () => this.help.classList.remove('open'));
+    const go = this.help.querySelector('.hgo'); if (go) go.addEventListener('click', () => this.closeHelp());
     this.help.classList.add('open');
     if (first) { this.s.help = true; this.save(); }
+  }
+  closeHelp() {
+    this.help.classList.remove('open');
+    if (document.body.dataset.intro !== 'help') return;
+    this.S.hold = this.S.t;
+    delete document.body.dataset.intro;
   }
   hideEnding() { this.endEl.classList.remove('open'); document.body.classList.remove('ending'); }
 
@@ -562,6 +572,7 @@ export class Game {
   screenOf(it, S) { v3.copy(it.at).project(S.camera); return { x: (v3.x * 0.5 + 0.5) * VP.w, y: (-v3.y * 0.5 + 0.5) * VP.h, front: v3.z < 1 && Math.abs(v3.x) < 1.02 && Math.abs(v3.y) < 1.02 }; }
   update(dt, S, ctx) {
     if (!S.items || S !== this.S) return;
+    if (document.body.dataset.intro) return;
     const P = S.player?.pos;
     let best = null;
     if (!this.choiceOpen && !this.mapOpen && !ctx.ui.cardOpen && !S.player?.locked && !TOUCH && (ctx.pointer.px || ctx.pointer.py)) {
