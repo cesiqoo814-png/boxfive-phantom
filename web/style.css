@@ -743,3 +743,6 @@ body.compact #map .mguide { margin-top: 2px; }
 body.compact #map .mwrap { padding-left: 12px; padding-right: 12px; }
 body.compact #map .pin text { font-size: 22px; }
 body.compact #map .pin .flag text.ft { font-size: 16px; }
+/* one layer of words at a time: the place label hides under the title card and subtitles */
+body.chapon #where { opacity: 0; }
+body.compact #chapter { top: 44%; }

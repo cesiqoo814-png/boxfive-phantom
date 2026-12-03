@@ -71,7 +71,7 @@ export class UI {
   }
   sceneChange(i, def, list) {
     this.scenes = list; this.cur = i; this.buildProg();
-    this.clearHots(); this.sub.classList.remove('on'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
+    this.clearHots(); this.sub.classList.remove('on'); document.body.classList.remove('chapon', 'subon'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
     this.nextBtn.classList.remove('on');
     const S = T.scenes[def.id] || {}, v = this.ctx?.visit || {}, N = NIGHTS[v.night || 0], L = LOC[v.loc];
     document.body.dataset.scene = def.id;
@@ -93,8 +93,13 @@ export class UI {
   update(dt, s, ctx) {
     const def = s.def, S = T.scenes[def.id] || {};
     // chapter card
-    if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil + (s.hold || 0)) { this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2); }
-    if (this.chapShown && s.t > this.chapHide) this.chap.classList.remove('on');
+    if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil + (s.hold || 0)) {
+      this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2);
+      // the title card comes first: the story clock (subtitles, timed beats) waits until it has faded
+      if (s.kt) s.hold = this.chapHide - 0.2;
+      document.body.classList.add('chapon');
+    }
+    if (this.chapShown && s.t > this.chapHide && this.chap.classList.contains('on')) { this.chap.classList.remove('on'); document.body.classList.remove('chapon'); }
     // subtitles: s.sub (key set by scene) or timed lines
     let key = s.sub ?? null;
     if (key == null && S.lines) for (const [t0, d, k] of S.lines) if (s.t >= t0 && s.t < t0 + d) key = k;
