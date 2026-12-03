@@ -24,6 +24,7 @@ export function explorer(S, camera, o) {
   };
   // tween(dur, k => …): runs a small animation over dur seconds
   S.tween = (dur, fn, done) => { (S._tw ||= []).push({ t0: S.t, dur, fn, done }); };
+  S.afterLines = (fn, pad = 0.6) => { S._after = { fn, pad, at: -1 }; };
   S.tickKit = (dt, ctx) => {
     if (S._tw) for (let i = S._tw.length - 1; i >= 0; i--) { const w = S._tw[i], k = Math.min(1, (S.t - w.t0) / w.dur); w.fn(k * k * (3 - 2 * k)); if (k >= 1) { S._tw.splice(i, 1); w.done?.(ctx); } }
     const k = K();
@@ -31,6 +32,7 @@ export function explorer(S, camera, o) {
     if (k >= S._sayUntil && S._q.length) { const [key, d] = S._q.shift(); S._sayKey = key; S._sayUntil = k + d; }
     S.sub = k < S._sayUntil ? S._sayKey : null;
     if (S._timers) for (let i = S._timers.length - 1; i >= 0; i--) if (k >= S._timers[i][0]) { const f = S._timers[i][1]; S._timers.splice(i, 1); f(ctx); }
+    if (S._after) { const A = S._after; if (!S.sub && !S._q.length) { if (A.at < 0) A.at = k + A.pad; else if (k >= A.at) { S._after = null; A.fn(ctx); } } else A.at = -1; }
   };
   return S.player;
 }

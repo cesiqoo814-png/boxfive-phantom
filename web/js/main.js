@@ -243,10 +243,11 @@ addEventListener('pointerup', (e) => {
   const click = P.moved < (TOUCH ? 12 : 8) && P.hold < 0.45;
   // a tap inside a close-up (opera glasses, telescope) just steps back out of it
   if (click && curS && (curS.zoomed || curS.scope) && !curS.player?.locked && !ctx.game?.choiceOpen) { ctx.game.back(curS, ctx); return; }
+  if (click && curS?.sub && curS.player?.locked && !ctx.game?.choiceOpen) { curS.skip?.(); return; }
   if (click && curS && !ctx.ui.cardOpen && ctx.game) { if (ctx.game.click(curS, ctx)) return; }
-  if (click && curS?.sub && !TOUCH) curS.skip?.();
   const r = curS?.onUp?.(ctx, e, click);
-  if (click && !r && curS && ctx.game) ctx.game.floorClick(curS, ctx);
+  // a tap that did nothing else (no item, no scene action, no floor to walk to) brings the next subtitle
+  if (click && !r && curS && ctx.game) { if (!ctx.game.floorClick(curS, ctx) && curS.sub && !ctx.game.choiceOpen) curS.skip?.(); }
 });
 addEventListener('keydown', (e) => {
   if (ui.cardOpen) { if (e.key === 'Escape' || e.key === ' ') { ui.closeCard(); e.preventDefault(); } return; }

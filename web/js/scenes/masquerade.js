@@ -157,17 +157,18 @@ export default {
         ctx.game.flag('redDeath', r); Pl.shot(null);
         if (r === 'follow') { G.flag('knowsRoute', true); if (G.quest('persian') === undefined) G.quest('persian', 0); } else G.rel('C', -1);
         if (r === 'follow') { S.sayNow('follow', 6); ctx.game.objective({ zh: '走上大楼梯，跟上他', en: 'Climb the Grand Staircase after him' }); S.goal = new THREE.Vector3(0, 0, -9); S.climb = true; }
-        else { S.sayNow('stay', 5); S.say('stayRing', 7); S.say('stayEnd', 5); S.later(18, (ctx) => ctx.next()); }
+        else { S.sayNow('stay', 5); S.say('stayRing', 7); S.say('stayEnd', 5); S.afterLines((ctx) => ctx.next()); }
       });
     }
     // at the top of the stairs: the Persian, who knows where Erik went and when he will strike
+    // built with the scene (not when you reach the landing) so the beat doesn't stutter
+    const per = roam ? null : npc('persian'); if (per) { per.position.set(-1.6, LY, LZ - 1.2); per.visible = false; scene.add(per); }
     function topOfStairs(ctx) {
-      Pl.locked = true; ctx.game.objective(null); S.goal = null;
-      const per = npc('persian'); per.position.set(-1.6, LY, LZ - 1.2); scene.add(per);
+      Pl.locked = true; ctx.game.objective(null); S.goal = null; per.visible = true;
       Pl.shot({ look: per.position.clone().add(new THREE.Vector3(0, 1.5, 0)), fov: 38, speed: 1.4 });
       S.sayNow('persia', 5); S.say('persTop1', 7); S.say('persTop2', 7); S.say('persTop3', 7);
       ctx.game.seen('persian'); if (ctx.game.quest('persian') === undefined) ctx.game.quest('persian', 0);
-      S.later(27, (ctx) => { S.sayNow('persTop4', 5); }); S.later(32, (ctx) => ctx.next());
+      S.say('persTop4', 5); S.afterLines((ctx) => ctx.next());
     }
     S.onUp = (ctx, e, click) => {
       if (!click) return false;

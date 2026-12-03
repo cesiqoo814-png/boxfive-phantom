@@ -120,7 +120,7 @@ export default {
       mask.visible = true; mask.position.set(0.37, 1.72, -4.25); mask.rotation.set(0, Math.PI, 0);
       fly.v.set(1.2, 1.6, 1.8); fly.r.set(4, 3, 2);
       ctx.audio.stopMusic(0.5); ctx.audio.sfx('scream'); ctx.audio.music('tutti', { gain: 0.9, verb: 0.4, loop: false, xfade: 0.3 }); ctx.audio.sfx('heart', { delay: 0.3 });
-      S.sayNow('face', 7); S.say('after', 5); S.later(13, (ctx) => ctx.next());
+      S.sayNow('face', 7); S.say('after', 5); S.afterLines((ctx) => ctx.next(), 1.2);
       S.later(4, () => { ph.userData.target = 1; });
     }
     function spare(ctx) {
@@ -128,7 +128,7 @@ export default {
       S.sayNow('spare', 7); S.say('spare2', 6); S.say('pass', 7);
       ctx.audio.music('toccata', { gain: 0.7, verb: 0.5, restart: true, offset: 0 });
       ctx.game.flag('passage', true);
-      S.later(20, (ctx) => ctx.next());
+      S.afterLines((ctx) => ctx.next(), 1.2);
     }
     S.enter = (ctx) => {
       ctx.audio.music('drone', { gain: 0.7 }); ctx.audio.amb('candles');

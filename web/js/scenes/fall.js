@@ -108,9 +108,15 @@ export default {
       }
       ch.setLit(lit, t); A.setHouse(house); lights.forEach((l) => (l.intensity = 16 * house)); wash.intensity = 60 * house;
       // the classic shot: follow it down, hold on the crash, then hand the view back facing the stage
-      if (u >= 0 && u < 2.1) Pl.shot({ look: ch.group.position.clone().add(new THREE.Vector3(0, -2, 0)), speed: 4, fov: 58 });
-      else if (u >= 2.1 && u < 6.5) Pl.shot({ look: land.clone().add(new THREE.Vector3(0, -1.2, 0)), speed: 2.5, fov: 54 });
-      if (u > 6.5 && S.once('rel')) { Pl.face(land.clone().add(new THREE.Vector3(0, -1.2, 0)), 1); Pl.yaw = Pl.lookYaw; Pl.pitch = Pl.lookPitch; Pl.shot(null); }
+      // a fixed vantage halfway down the left aisle, raised above the seat backs, whatever route you ran:
+      // the chandelier comes down over the stalls and smashes onto the stage in full view
+      const VANT = new THREE.Vector3(-6.7, 2.75, 11.5);
+      if (u >= 0 && u < 2.1) Pl.shot({ pos: VANT, look: ch.group.position.clone().add(new THREE.Vector3(0, -1.5, 0)), speed: 3.5, fov: 60 });
+      else if (u >= 2.1 && u < 30) Pl.shot({ pos: VANT, look: land.clone().add(new THREE.Vector3(0, -1.0, 0)), speed: 2.5, fov: 56 });
+      if (u > 30 && S.once('rel')) {
+        if (Pl.pos.x < -6.4) Pl.pos.set(-7.0, 0, 11.5);
+        Pl.face(land.clone().add(new THREE.Vector3(0, -1.0, 0)), 1); Pl.yaw = Pl.lookYaw; Pl.pitch = Pl.lookPitch; Pl.shot(null);
+      }
       Pl.update(dt, ctx.keys); S.tickKit(dt, ctx);
       camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
       S.dof = { focus: 6, aper: 0.12 };
