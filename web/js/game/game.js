@@ -616,15 +616,16 @@ export class Game {
     if (P && Math.hypot(it.at.x - P.x, it.at.z - P.z) > it.reach && it.walk !== false && S.player.speed > 0) {
       this.ret = { pos: P.clone(), yaw: S.player.lookYaw, pitch: S.player.lookPitch };
       const d = v3.set(it.at.x - P.x, 0, it.at.z - P.z); const L = d.length(); d.multiplyScalar((L - it.reach * 0.7) / L);
-      walking = true; S.player.face(it.at, 1);
-      S.player.walkTo(new THREE.Vector3(P.x + d.x, 0, P.z + d.z), () => { if (this.S === S) this.use(it, S, ctx); });
+      S.player.walkTo(new THREE.Vector3(P.x + d.x, 0, P.z + d.z));
     }
     if (TOUCH) { // show the label briefly on tap
       const L = it.label || T.cards[it.card]?.title || (it.letter ? T.ui.letterLabel : null);
       const sp = this.screenOf(it, S);
       if (L) { this.lab.innerHTML = this.t(L); this.lab.style.transform = `translate(${sp.x + 14}px, ${sp.y - 44}px)`; this.lab.classList.add('on'); clearTimeout(this._lt); this._lt = setTimeout(() => this.lab.classList.remove('on'), 1600); }
     }
-    if (!walking) this.use(it, S, ctx);
+    // the popup / action happens at once; if it takes the camera (telescope, opera glasses, the organ), stop walking
+    this.use(it, S, ctx);
+    if (S.scope || S.zoomed || S.seated || (S.player && S.player.cine)) S.player.stop();
   }
   use(it, S, ctx) {
     if (!this.active(it)) return;
