@@ -31,6 +31,7 @@ export default {
     scene.fog = new THREE.FogExp2(0x060403, 0.012);
     const camera = new THREE.PerspectiveCamera(32, ctx.aspect, 0.03, 200);
     const S = { scene, camera, hotspots: [] };
+    let performanceCue, performanceTime = 0;
     const mode = ctx.visit?.mode || 'event', G = ctx.game, N = ctx.visit?.night || 1, roam = mode === 'roam';
     const A = auditorium(); scene.add(A.group); A.setHouse(roam ? 0.55 : 0.2); A.sheets.visible = false;
     const { ch, STAGE_Y } = stageSet(scene, A);
@@ -91,7 +92,7 @@ export default {
         else S.sayNow('passno', 5);
       } });
       item(S, { id: 'faust', at: stagePos.clone().add(new THREE.Vector3(0, 1.2, 0)), hr: 1.2, reach: 40, walk: false, label: { zh: '台上在排练', en: 'A rehearsal on stage' }, verb: { zh: '坐下来看一段', en: 'Sit and watch' }, once: true, when: () => N === 2 || N === 4,
-        use: (ctx) => { S.watch = S.t; S.sayNow('faust', 7); ctx.audio.music('jewel', { gain: 0.8, verb: 0.3, loop: false, restart: true }); } });
+        use: (ctx) => { S.watch = S.t; S.sayNow('faust', 7); performanceCue = ctx.audio.music('jewel', { gain: 0.8, verb: 0.3, loop: false, restart: true }); } });
       if (N === 2) item(S, { id: 'fan', at: box.pos.clone().addScaledVector(box.nrm, -0.6).addScaledVector(tan, 0.4).add(new THREE.Vector3(0, 0.15, 0)), hr: 0.15, gs: 0.1, reach: 1.4, label: { zh: '座位底下', en: 'Under a seat' }, once: true, when: () => !G.has('fan'), use: (ctx) => { G.give('fan'); S.sayNow('fan', 5); } });
       item(S, { id: 'env', at: chairTop, hr: 0.18, gs: 0.12, reach: 1.6, quest: true, label: { zh: '他的椅子', en: 'His chair' }, verb: { zh: '把信封留在这里', en: 'Leave the envelope here' }, once: true, when: () => G.has('envelope'),
         use: (ctx) => { G.take('envelope'); G.quest('salary', 'done'); G.rel('E', 1); S.sayNow('env', 6); } });
@@ -110,6 +111,7 @@ export default {
       S.later(5.5, finale);
     }
     function finale(ctx) {
+      ctx.audio.stopMusic(0.6);
       ctx.audio.sfx('applause', { dur: 7, v: 0.45 }); S.sayNow('l4', 6); ctx.game.objective(null);
       S.say('backstage', 4);
       S.afterLines((ctx) => ctx.next());
@@ -121,18 +123,36 @@ export default {
         S.later(3, (ctx) => ctx.game.objective({ zh: '四处看看 · 想去别处就打开地图', en: 'Look around — open the map to go elsewhere' }));
         return;
       }
-      ctx.audio.music('jewel', { gain: 0.9, verb: 0.25, loop: false }); ctx.audio.amb('crowd', { gain: 0.25 });
+      performanceCue = ctx.audio.music('jewel', { gain: 0.9, verb: 0.25, loop: false }); ctx.audio.amb('crowd', { gain: 0.25 });
       S.say('l1', 6.5); S.say('l2', 6.5); S.say('l3', 6.5);
       S.later(4, (ctx) => ctx.game.objective({ zh: '欣赏演出 · 看看包厢里留下了什么', en: 'Enjoy the show — and see what was left in the box' }));
       S.later(18, (ctx) => { if (!S.decided) { ctx.game.objective({ zh: '身边那把空椅子上有一封信，点击它', en: 'There is a letter on the empty chair beside you — click it' }); S.goal = chair.localToWorld(new THREE.Vector3(0, 0.56, 0)); } });
     };
     S.update = (dt, ctx) => {
       const t = S.t;
-      chr.userData.dis(1 - smooth(1.5, 6, t));
-      if (roam) { const w = S.watch ? smooth(S.watch, S.watch + 3, t) * (1 - smooth(S.watch + 40, S.watch + 44, t)) : 0; fs.intensity = 38 * w; fb.visible = w > 0.02; }
+      // Follow the recording once it starts. The rest of the scene stays interactive on a slow connection.
+      if (performanceCue && !document.body.dataset.intro) {
+        let elapsed = roam ? t - S.watch : S.kt();
+        if (ctx.audio.on && ctx.audio.ac?.state === 'running') {
+          if (performanceCue.startedAt != null) elapsed = ctx.audio.now - performanceCue.startedAt;
+          else if (ctx.audio.pendingMusic === performanceCue) elapsed = 0;
+        }
+        performanceTime = Math.max(performanceTime, elapsed);
+      }
+      chr.userData.dis(1 - smooth(1.5, 6, performanceTime));
+      if (roam) {
+        const w = S.watch ? smooth(0, 3, performanceTime) * (1 - smooth(40, 44, performanceTime)) : 0;
+        fs.intensity = 38 * w; fb.visible = w > 0.02;
+        const stalled = S.watch && t - S.watch >= 44 && ctx.audio.pendingMusic === performanceCue;
+        if (S.watch && (performanceTime >= 44 || stalled)) {
+          S.watch = null;
+          if (ctx.cur() === S && (ctx.audio.cur === performanceCue || ctx.audio.pendingMusic === performanceCue)) ctx.audio.playBed();
+          performanceCue = null;
+        }
+      }
       P.update(dt, ctx.keys); S.tickKit(dt, ctx);
       S.dof = { focus: S.zoomed ? camera.position.distanceTo(head) : 3, aper: S.zoomed ? 0.25 : 0.18 };
-      if (!roam) fs.intensity = 38 * smooth(0.5, 3, t);
+      if (!roam) fs.intensity = 38 * smooth(0.5, 3, performanceTime);
       ch.setLit(1, t);
       tick(scene, t, dt);
       Object.assign(ctx.grade, { exposure: 1.05, sat: 1, vig: S.zoomed ? 0.95 : 0.62, grain: 0.04, old: 0, tint: [1, 0.95, 0.88], flash: [0, 0, 0], ca: 1, bloom: 0.7, bloomR: 0.6, bloomT: 0.88 });

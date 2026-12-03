@@ -113,6 +113,7 @@ export class UI {
   releaseChapter(scene) {
     scene.hold = scene.t;
     delete document.body.dataset.intro;
+    this.ctx.audio.releaseSceneMusic();
     document.body.classList.remove('chapon');
   }
   clearHots() { for (const [, h] of this.hots) h.el.remove(); this.hots.clear(); }

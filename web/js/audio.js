@@ -12,7 +12,9 @@ const packed = (url) => {
 export class Audio {
   constructor() {
     this.on = true; this.ready = false; this.buffers = new Map(); this.cur = null; this.ambCur = null;
-    this.tracks = {}; this.pending = [];
+    this.tracks = {}; this.loading = new Map(); this.cachedBytes = 0;
+    this.pendingMusic = null; this.holdMusic = false; this.sceneNumber = 0;
+    this.effects = new Set();
   }
   unlock() {
     // iOS: play as media (not ringer audio) so the silent switch does not mute the piece (Safari / WKWebView 16.4+)
@@ -33,12 +35,27 @@ export class Audio {
     this.hall = ac.createConvolver(); this.hall.buffer = this.ir(6.5, 2.8);
     this.hallG = ac.createGain(); this.hallG.gain.value = 0.7; this.hall.connect(this.hallG).connect(this.master);
     this.ready = true;
-    if (window.PHO_AUDIO_MANIFEST) { this.tracks = { ...window.PHO_AUDIO_MANIFEST }; this.tracksLoaded = true; for (const f of this.pending.splice(0)) f(); return; }
-    fetch('audio/manifest.json').then((r) => r.ok ? r.json() : {}).catch(() => ({}))
-      .then((m) => fetch('audio/override.json').then((r) => r.ok ? r.json() : {}).catch(() => ({})).then((o) => {
-        this.tracks = { ...m, ...o }; this.tracksLoaded = true;
-        for (const f of this.pending.splice(0)) f();
-      }));
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    if (this.pendingAmb) { this.amb(...this.pendingAmb); this.pendingAmb = null; }
+    const loaded = tracks => {
+      this.tracks = tracks;
+      this.tracksLoaded = true;
+      this.prepareMusic(this.pendingMusic);
+    };
+    if (window.PHO_AUDIO_MANIFEST) { loaded(window.PHO_AUDIO_MANIFEST); return; }
+    const readTracks = async (file, optional = false) => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch('audio/' + file);
+          if (optional && r.status === 404) return {};
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return await r.json();
+        } catch (e) { if (attempt) console.warn('Audio track list unavailable:', file, e); }
+      }
+      return {};
+    };
+    Promise.all([readTracks('manifest.json'), readTracks('override.json', true)])
+      .then(([tracks, overrides]) => loaded({ ...tracks, ...overrides }));
   }
   toggle() { this.on = !this.on; if (this.master) this.master.gain.setTargetAtTime(this.on ? 1 : 0, this.ac.currentTime, 0.2); return this.on; }
   duck(v) { if (this.duckG) this.duckG.gain.setTargetAtTime(v ? 0.35 : 1, this.ac.currentTime, 0.4); }
@@ -52,48 +69,112 @@ export class Audio {
     return b;
   }
   async buf(url) {
-    if (!this.buffers.has(url)) this.buffers.set(url, (window.PHO_AUDIO ? packed(url) : fetch(url).then((r) => r.arrayBuffer())).then((a) => this.ac.decodeAudioData(a)).catch(() => null));
-    return this.buffers.get(url);
-  }
-  // ---------- music cues ----------
-  music(name, o = {}) {
-    if (!this.ready) { this.pending.push(() => this.music(name, o)); return; }
-    if (!this.tracksLoaded) { this.pending.push(() => this.music(name, o)); return; }
-    if (this.cur?.name === name && !o.restart) return;
-    this.stopMusic(o.xfade ?? 2.5);
-    const g = this.ac.createGain(); g.gain.value = 0; g.connect(this.musicBus);
-    const send = this.ac.createGain(); send.gain.value = o.verb ?? 0.25; g.connect(send).connect(this.verb);
-    const cur = this.cur = { name, g, nodes: [], stop: [] };
-    const t = this.tracks[name];
-    const vol = o.gain ?? (t?.gain ?? 0.8);
-    g.gain.setTargetAtTime(vol, this.now, (o.fadeIn ?? 1.5) / 3);
-    if (t) {
-      if (window.PHO_AUDIO) for (const k of Object.values(this.tracks)) { const u = 'audio/' + (k.file || k); if (u !== 'audio/' + (t.file || t)) this.buffers.delete(u); }
-      this.buf('audio/' + (t.file || t)).then((b) => {
-        if (!b || this.cur !== cur) return;
-        const s = this.ac.createBufferSource(); s.buffer = b; s.loop = o.loop ?? t.loop ?? true;
-        if (t.loopStart != null) { s.loopStart = t.loopStart; s.loopEnd = t.loopEnd || b.duration; }
-        s.connect(g); s.start(this.now + 0.05, o.offset ?? t.offset ?? 0); cur.nodes.push(s);
-        // a one-shot cue that runs out hands over to the scene's quiet bed, so the music never just stops
-        if (!s.loop) s.onended = () => { if (this.cur === cur && this.bed && this.bed[0] !== name) this.music(this.bed[0], { gain: this.bed[1], fadeIn: 5 }); };
-      });
-    } else if (SYNTH[name]) {
-      SYNTH[name](this, g, this.now + 0.1, cur);
+    if (this.buffers.has(url)) {
+      const b = this.buffers.get(url);
+      this.buffers.delete(url); this.buffers.set(url, b);
+      return b;
     }
-    return cur;
+    if (!this.loading.has(url)) {
+      const load = async () => {
+        let bytes;
+        if (window.PHO_AUDIO) bytes = await packed(url);
+        else {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          bytes = await r.arrayBuffer();
+        }
+        const b = await this.ac.decodeAudioData(bytes);
+        const size = b.length * b.numberOfChannels * 4;
+        // Only cache fully decoded buffers. Active sources retain their own audio.
+        while (this.buffers.size && this.cachedBytes + size > 96 * 1024 * 1024) {
+          const [key, old] = this.buffers.entries().next().value;
+          this.cachedBytes -= old.length * old.numberOfChannels * 4;
+          this.buffers.delete(key);
+        }
+        this.buffers.set(url, b); this.cachedBytes += size;
+        return b;
+      };
+      this.loading.set(url, load().catch(e => { console.warn('Audio unavailable:', url, e); return null; })
+        .finally(() => this.loading.delete(url)));
+    }
+    return this.loading.get(url);
+  }
+  // Load the incoming cue during the title, then start it from the beginning on release.
+  beginScene(holdMusic) {
+    this.sceneNumber++;
+    this.stopMusic(1);
+    this.holdMusic = holdMusic;
+    for (const source of this.effects) source.stop(this.now);
+    this.effects.clear();
+  }
+  releaseSceneMusic() {
+    this.holdMusic = false;
+    this.startPreparedMusic(this.pendingMusic);
+  }
+  music(name, o = {}) {
+    if (this.cur?.name === name && !o.restart) {
+      if (o.gain != null) this.cur.g.gain.setTargetAtTime(o.gain, this.now, 0.15);
+      return this.cur;
+    }
+    this.stopMusic(o.xfade ?? 2.5);
+    const cue = { name, options: o, onBeat: o.onBeat, nodes: [] };
+    this.pendingMusic = cue;
+    this.prepareMusic(cue);
+    return cue;
+  }
+  async prepareMusic(cue) {
+    if (!cue || !this.tracksLoaded) return;
+    const t = this.tracks[cue.name];
+    if (t) {
+      const url = 'audio/' + (t.file || t);
+      cue.buffer = await this.buf(url);
+      if (this.pendingMusic !== cue) return;
+      if (!cue.buffer) cue.buffer = await this.buf(url);
+    }
+    cue.prepared = true;
+    this.startPreparedMusic(cue);
+  }
+  startPreparedMusic(cue) {
+    if (!cue?.prepared || this.holdMusic || this.pendingMusic !== cue) return;
+    this.pendingMusic = null;
+    const { name, options: o, buffer } = cue;
+    if (!buffer && !SYNTH[name]) {
+      if (this.bed && this.bed[0] !== name) this.playBed();
+      return;
+    }
+    const t = this.tracks[name];
+    const g = cue.g = this.ac.createGain(); g.gain.value = 0; g.connect(this.musicBus);
+    const send = this.ac.createGain(); send.gain.value = o.verb ?? 0.25; g.connect(send).connect(this.verb);
+    this.cur = cue;
+    g.gain.setTargetAtTime(o.gain ?? t?.gain ?? 0.8, this.now, (o.fadeIn ?? 1.5) / 3);
+    cue.startedAt = this.now + (buffer ? 0.05 : 0.1);
+    if (!buffer) { SYNTH[name](this, g, cue.startedAt, cue); return; }
+    const source = this.ac.createBufferSource(); source.buffer = buffer; source.loop = o.loop ?? t.loop ?? true;
+    if (t.loopStart != null) { source.loopStart = t.loopStart; source.loopEnd = t.loopEnd || buffer.duration; }
+    source.connect(g); cue.nodes.push(source);
+    if (!source.loop) source.onended = () => {
+      if (this.cur !== cue) return;
+      this.stopMusic(0.2);
+      if (this.bed && this.bed[0] !== name) this.playBed();
+    };
+    source.start(cue.startedAt, o.offset ?? t.offset ?? 0);
   }
   // bed: the quiet loop a scene falls back to (and plays on free visits)
   setBed(name, gain = 0.4) { this.bed = name ? [name, gain] : null; }
   playBed() { if (this.bed) this.music(this.bed[0], { gain: this.bed[1], fadeIn: 4 }); }
   stopMusic(fade = 2) {
+    this.pendingMusic = null;
     const c = this.cur; if (!c) return; this.cur = null;
-    c.dead = true;
+    c.dead = true; clearTimeout(c.to);
     c.g.gain.cancelScheduledValues(this.now); c.g.gain.setTargetAtTime(0, this.now, fade / 4);
     setTimeout(() => { for (const n of c.nodes) try { n.stop(); } catch {} c.g.disconnect(); }, fade * 1000 + 600);
   }
   amb(name, o = {}) {
-    if (!this.ready) { this.pending.push(() => this.amb(name, o)); return; }
-    if (this.ambCur?.name === name) return;
+    if (!this.ready) { this.pendingAmb = [name, o]; return; }
+    if (this.ambCur?.name === name) {
+      this.ambCur.g.gain.setTargetAtTime(o.gain ?? 1, this.now, 0.4);
+      return;
+    }
     const old = this.ambCur; if (old) { old.g.gain.setTargetAtTime(0, this.now, 1); setTimeout(() => { for (const n of old.nodes) try { n.stop(); } catch {} old.g.disconnect(); }, 5000); }
     if (!name) { this.ambCur = null; return; }
     const g = this.ac.createGain(); g.gain.value = 0; g.connect(this.ambBus); g.gain.setTargetAtTime(o.gain ?? 1, this.now, 1.2);
@@ -164,19 +245,24 @@ export class Audio {
   }
   sample(file, o = {}) {
     if (!this.ready) return;
+    const scene = this.sceneNumber;
     this.buf('audio/' + file + '.m4a').then((b) => {
-      if (!b) return;
+      if (!b || (o.loop ? this.ambCur?.g !== o.bus : this.sceneNumber !== scene)) return;
       const s = this.ac.createBufferSource(); s.buffer = b; s.playbackRate.value = o.rate ?? 1; s.loop = !!o.loop;
       const g = this.ac.createGain(); g.gain.value = o.v ?? 1; s.connect(g).connect(o.bus || this.sfxBus);
       if (o.verb) { const v = this.ac.createGain(); v.gain.value = o.verb; g.connect(v).connect(this.hall); }
       s.start(this.now + (o.delay || 0), o.offset || 0); if (o.dur) s.stop(this.now + (o.delay || 0) + o.dur);
+      if (!o.loop) {
+        this.effects.add(s);
+        s.onended = () => this.effects.delete(s);
+      }
       o.node?.(s, g);
     });
   }
   sfx(name, o = {}) {
     if (!this.ready || !this.on) return;
     const smp = SAMPLED[name];
-    if (smp) { for (const [f, v] of smp) this.sample(f, { v: (o.v ?? 1) * v, delay: o.delay, verb: 0.25 }); if (!SFX[name] || SAMPLED_ONLY.has(name)) return; }
+    if (smp) { for (const [f, v] of smp) this.sample(f, { v: (o.v ?? 1) * v, delay: o.delay, dur: o.dur, verb: 0.25 }); if (!SFX[name] || SAMPLED_ONLY.has(name)) return; }
     SFX[name]?.(this, this.now + (o.delay || 0), o);
   }
 }

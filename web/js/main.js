@@ -193,6 +193,7 @@ function go(id, opts = {}) {
   else if (curS) dispose(curS);
   cur = def.id; curS = nxt;
   ui.sceneChange(def.id, def, SCENES);
+  audio.beginScene(!!document.body.dataset.intro);
   ctx.game?.objective(null); ctx.game?.hideEnding();
   nxt.enter?.(ctx);
   ctx.game?.setScene(nxt);

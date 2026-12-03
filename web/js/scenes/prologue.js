@@ -127,8 +127,10 @@ export default {
 
     function playBox(ctx) {
       ctx.audio.sfx('wind_up'); box.userData.playing = true;
-      const cue = ctx.audio.music('musicbox', { gain: 0.9, verb: 0.35, restart: true });
-      if (cue) cue.onBeat = () => { box.userData.crash(); ctx.audio.sfx('cymbal'); };
+      ctx.audio.music('musicbox', {
+        gain: 0.9, verb: 0.35, restart: true,
+        onBeat: () => { box.userData.crash(); ctx.audio.sfx('cymbal'); },
+      });
       S.sayNow('boxplays', 6);
       if (!S.asked) {
         S.asked = true;

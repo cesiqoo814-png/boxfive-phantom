@@ -77,10 +77,10 @@ export default {
     function vanish(ctx) {
       S.gone = S.t; ctx.audio.sfx('cloth'); ctx.audio.sfx('blowout', { delay: 0.4 });
       mask.visible = true; mask.position.set(-0.62, 1.72, -2.1); ph.userData.unmask();
-      ctx.audio.stopMusic(2); setTimeout(() => ctx.audio.music('musicboxSlow', { gain: 0.8, verb: 0.5 }), 2500);
+      ctx.audio.stopMusic(2); S.later(2.5, () => ctx.audio.music('musicboxSlow', { gain: 0.8, verb: 0.5 }));
       S.later(3, (ctx) => S.sayNow('gone', 6)); S.later(9, (ctx) => S.sayNow('end1', 8)); S.later(17, (ctx) => fin(ctx));
     }
-    function fin(ctx) { S.ended = true; P.shot({ look: seatTop.clone().add(new THREE.Vector3(0, 0.2, 0)), fov: 30, speed: 0.8 }); setTimeout(() => ctx.game.ending(S.end), 2500); }
+    function fin(ctx) { S.ended = true; P.shot({ look: seatTop.clone().add(new THREE.Vector3(0, 0.2, 0)), fov: 30, speed: 0.8 }); S.later(2.5, () => ctx.game.ending(S.end)); }
     const qEnd = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.3, 0.4, 0.2)), q0 = new THREE.Quaternion();
     S.update = (dt, ctx) => {
       const t = S.t, e = S.endT ? t - S.endT : -1;

@@ -342,6 +342,8 @@ export class Game {
   }
   startNight(n, quick) {
     if (n > 5) return;
+    this.ctx.audio.stopMusic(1);
+    this.ctx.audio.amb(null);
     this.s.night = n; this.s.chainI = 0; this.s.mainDone = false;
     if (n === 5) this.s.flags.raoulTrapped = !this.s.flags.knowsRoute && this.s.R < 2;
     // quests that open at night start
