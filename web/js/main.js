@@ -258,6 +258,8 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(); if (!curS?.captureKeys) ctx.keys.add(k);
   curS?.onKey?.(ctx, e);
 });
+// every gesture anywhere (buttons, markers, the map, choices, not only the 3D canvas) resumes audio the system paused
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => { if (!audio.ac || audio.ac.state !== 'running') audio.unlock(); }, { capture: true, passive: true });
 addEventListener('keyup', (e) => { ctx.keys.delete(e.key.toLowerCase()); curS?.onKeyUp?.(ctx, e); });
 addEventListener('blur', () => ctx.keys.clear());
 let wheelAcc = 0, wheelLock = 0;

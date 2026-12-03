@@ -15,7 +15,10 @@ export class Audio {
     this.tracks = {}; this.pending = [];
   }
   unlock() {
-    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
+    // iOS: play as media (not ringer audio) so the silent switch does not mute the piece (Safari / WKWebView 16.4+)
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    // the system suspends / interrupts audio (background, a call, screen lock): any later gesture brings it back
+    if (this.ac) { if (this.ac.state !== 'running') { try { const r = this.ac.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const ac = this.ac = new AC({ latencyHint: 'interactive' });
     this.master = ac.createGain(); this.master.gain.value = this.on ? 1 : 0;
