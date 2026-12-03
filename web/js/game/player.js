@@ -27,7 +27,7 @@ export class Player {
   zoom(dy) { this.zoomK = Math.max(0.45, Math.min(1.25, (this.zoomK || 1) * (1 + dy * 0.0015))); }
   stop() { this.target = null; this.onArrive = null; }
   look(dx, dy) { if (this.locked) return; this.lookYaw -= dx; this.lookPitch = Math.max(this.limits.pitch[0], Math.min(this.limits.pitch[1], this.lookPitch + dy)); }
-  face(p, k = 1) { const d = v3.set(p.x - this.pos.x, (p.y ?? this.eye) - this.eye - this.floorY(this.pos.x, this.pos.z), p.z - this.pos.z); this.lookYaw = Math.atan2(-d.x, -d.z); this.lookPitch = Math.atan2(d.y, Math.hypot(d.x, d.z)) * k; }
+  face(p, k = 1) { const d = v3.set(p.x - this.pos.x, (p.y ?? this.eye) - this.eye - this.floorY(this.pos.x, this.pos.z), p.z - this.pos.z); this.lookYaw = Math.atan2(-d.x, -d.z); this.lookPitch = Math.max(this.limits.pitch[0], Math.min(this.limits.pitch[1], Math.atan2(d.y, Math.hypot(d.x, d.z)) * k)); }
   // cinematic: {pos, look, fov, k} — blends the camera toward a shot; null to release
   shot(s) { this.cine = s; if (s) this.lastCine = s; }
   forward() { return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }

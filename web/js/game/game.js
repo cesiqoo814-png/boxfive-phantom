@@ -637,7 +637,12 @@ export class Game {
   }
   use(it, S, ctx) {
     if (!this.active(it)) return;
-    if (it.face !== false && S.player) S.player.face(it.at, 1);
+    if (it.face !== false && S.player) {
+      // turn toward it, but keep the horizon: never tip the view down onto the floor or up into the sky
+      const Pl = S.player, p0 = Pl.lookPitch, d = Math.hypot(it.at.x - Pl.pos.x, it.at.z - Pl.pos.z);
+      Pl.face(it.at, 1);
+      Pl.lookPitch = d < 1.5 ? p0 : Math.max(-0.26, Math.min(0.4, Pl.lookPitch * 0.5));
+    }
     it.done = true; it.seenOnce = true;
     if (it.letter) { this.collect(it.letter); this.readLetter(it.letter); }
     if (it.use) it.use(ctx, it);
