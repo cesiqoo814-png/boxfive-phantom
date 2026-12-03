@@ -2,27 +2,18 @@
 const Q = 'scene=fall&night=3';
 const FX = `window.__fx = window.__fx || { house: 1 }; const C = S.cap, X = window.__fx;`;
 export const SHOTS = [
-  { id: 'a01', query: Q, warm: 150, frames: 40,   // V 0.00–1.33 the house: the chandelier above the stage
-    cam: `(f, S, ctx) => { ${FX} const k = __k(f, 0, 40, 'out'); X.house = 1; X.litAbs = 1;
-      __set(S, __mix([0, 13.3, 23.4], [0, 13.05, 22.1], k), [0, 11.1, 8], 46 - k * 2.5);
+  { id: 'a01', query: Q, warm: 150, frames: 72,   // V 0.00–2.40 the house: the chandelier above the stage, one long push through the flourish
+    cam: `(f, S, ctx) => { ${FX} const k = __k(f, 0, 72, 'in'); X.house = 1; X.litAbs = 1;
+      C.ch.group.rotation.z += Math.sin(f * 1.1) * 0.012 * k; C.ch.group.rotation.x += Math.cos(f * 0.9) * 0.007 * k;
+      __set(S, __mix([0, 13.35, 23.5], [0, 12.85, 19.6], k), __mix([0, 11.1, 8], [0, 11.9, 9.5], k), 46 - k * 3);
       S.dof = { focus: 14, aper: 0 }; Object.assign(ctx.grade, { exposure: 1.0, vig: 0.72, bloom: 0.85 }); }` },
-  { id: 'a02', query: Q, warm: 150, frames: 32,   // V 1.33–2.40 the run: level with it, pushing in; it starts to tremble
-    cam: `(f, S, ctx) => { ${FX} const k = __k(f, 0, 32, 'lin'); X.house = 1 - k * 0.15; X.litAbs = 1;
-      C.ch.group.rotation.z += Math.sin(f * 1.1) * 0.014 * k * k; C.ch.group.rotation.x += Math.cos(f * 0.9) * 0.008 * k * k;
-      __set(S, __mix([-8.7, 9.3, 14.7], [-7.3, 10.0, 14.2], k), [0, 13.3, 12.4], 38 - k * 5);
-      S.dof = { focus: 9, aper: 0 }; Object.assign(ctx.grade, { exposure: 0.92, vig: 0.75, bloom: 0.85 }); }` },
-  { id: 'a03', query: Q, warm: 150, frames: 30,   // V 2.40–3.40 last note: the crystals shiver, the light stutters
-    cam: `(f, S, ctx) => { ${FX} const k = __k(f, 0, 30, 'lin'); X.house = 0.8 - k * 0.1; X.litAbs = [3, 4, 11, 12, 13, 22, 23].includes(f) ? 0.3 : 1;
-      C.ch.group.rotation.z += Math.sin(f * 1.9) * 0.03; C.ch.group.rotation.x += Math.cos(f * 1.3) * 0.018;
-      __set(S, __mix([3.5, 12.0, 16.9], [3.3, 12.05, 16.5], k), [0, 13.1, 12.4], 36, 0.05);
-      S.dof = { focus: 5.2, aper: 0.14 }; Object.assign(ctx.grade, { exposure: 0.62, vig: 0.8, bloom: 0.7, bloomT: 0.92 }); }` },
-  { id: 'a04', query: Q, warm: 150, frames: 82,   // V 3.40–6.13 silence + VO: from the stalls; the house goes dark under it
-    cam: `(f, S, ctx) => { ${FX} const k = __k(f, 0, 82, 'lin'), d = __k(f, 4, 58, 'io');
-      const fl = [9, 10, 24, 25, 26, 41, 42, 55, 56, 66, 67, 68, 76].includes(f);
-      X.house = Math.max(0.06, 0.7 - d * 0.62) * (fl ? 0.45 : 1); X.litAbs = fl ? 0.35 : 1;
-      C.ch.group.rotation.z += Math.sin(f * 0.17) * 0.075 * (0.4 + k * 0.6); C.ch.group.rotation.x += Math.cos(f * 0.13) * 0.04 * (0.4 + k * 0.6);
-      __set(S, __mix([0, 1.5, 19.4], [0, 1.62, 18.5], k), __mix([0, 9.6, 8], [0, 10.5, 9.2], k), 62 - k * 4);
-      S.dof = { focus: 12, aper: 0 }; Object.assign(ctx.grade, { exposure: 0.95 - d * 0.12, vig: 0.72 + d * 0.1, bloom: 0.85 }); }` },
+  { id: 'a02', query: Q, warm: 150, frames: 93,   // V 2.40–5.50 last note, silence + VO: level with it; it shivers, the house goes dark
+    cam: `(f, S, ctx) => { ${FX} const k = __k(f, 0, 93, 'lin'), d = __k(f, 14, 78, 'io');
+      const fl = [6, 7, 19, 20, 21, 37, 38, 52, 53, 66, 67, 68, 80, 81].includes(f);
+      X.house = Math.max(0.08, 0.9 - d * 0.82) * (fl ? 0.5 : 1); X.litAbs = fl ? 0.35 : 1;
+      C.ch.group.rotation.z += Math.sin(f * 1.7) * 0.022 * (1 - d) + Math.sin(f * 0.17) * 0.07 * d; C.ch.group.rotation.x += Math.cos(f * 1.3) * 0.012 * (1 - d) + Math.cos(f * 0.13) * 0.035 * d;
+      __set(S, __mix([-8.8, 9.2, 14.8], [-6.9, 10.15, 14.1], k), [0, 13.3, 12.4], 38 - k * 5, 0.02 * k);
+      S.dof = { focus: 8.5, aper: 0.03 }; Object.assign(ctx.grade, { exposure: 0.92 - d * 0.1, vig: 0.75 + d * 0.08, bloom: 0.85 }); }` },
   { id: 'a05', query: Q, warm: 150, frames: 39,   // V 6.13–7.43 pedal: it lets go
     prep: `(() => { window.__fx = { house: 0.1, litAbs: 1 }; })()`,
     events: { 0: `(() => { const S = window.__ctx.cur(); S.fell = S.t; window.__ts = 1.09 / (39 / 30); })()` },

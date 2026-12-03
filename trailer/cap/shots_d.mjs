@@ -2,19 +2,24 @@
 const OPT = (i) => `document.querySelectorAll('.gchoice .opt')[${i}]`;
 const PIN = (id) => `(() => { const r = window.__ctx.game.pins['${id}'].querySelector('circle.c').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
 export const SHOTS = [
-  { id: 'd01', query: 'scene=thinkofme&mode=roam&night=2', warm: 200, frames: 133,   // V 61.57–66.00 the map: a whole opera house to wander; tonight's story is on the roof
-    save: { night: 2, flags: { box5: 'stay', warned: true, mirror: 'take', unmask: 'take', auction: 'let' }, E: -2, C: 1, quests: { cesar: 0, salary: 0 }, letters: ['l1', 'l2'] },
-    prep: `(() => { window.__ctx.game.openMap(); })()`, warm2: 60,
-    events: { 17: `(() => { window.__click(); window.__ctx.game.pick('stable'); })()`, 33: `(() => { window.__click(); window.__ctx.game.pick('stage'); })()`,
-      94: `(() => { window.__click(); window.__ctx.game.pick('roof'); })()`, 126: `(() => { window.__click(); })()` },
-    cam: `(f, S, ctx) => { const a = ${PIN('stable')}, b = ${PIN('stage')}, c = ${PIN('roof')}; const g = document.querySelector('#map .mgo'); const d = g ? __ctr(g) : [820, 380];
-      const p = __path(f, [[0, 330, 250], [13, a[0] + 4, a[1] + 5], [17, a[0] + 4, a[1] + 5], [30, b[0] + 4, b[1] + 5], [36, b[0] + 4, b[1] + 5], [62, b[0] + 30, b[1] - 40], [88, c[0] + 4, c[1] + 5], [96, c[0] + 4, c[1] + 5], [120, d[0] + 10, d[1] + 4], [133, d[0] + 10, d[1] + 4]]); __ptr(p[0], p[1], true);
-      if (g) g.classList.toggle('hov', f > 114); }` },
-  { id: 'd02', query: 'scene=roof&night=2', warm: 820, frames: 79,   // V 66.00–68.63 three chords on the roof: Apollo over Paris / the lovers / the one who listens
-    cam: `(f, S, ctx) => {
-      if (f < 17) { const k = __k(f, 0, 17, 'lin'); __set(S, [7.2 - k * 0.3, 2.6, 7.0 - k * 0.4], [-4.2, 6.6, -13], 48, 0); S.dof = { focus: 14, aper: 0 }; }
-      else if (f < 34) { const k = __k(f, 17, 34, 'lin'); __set(S, [3.6 - k * 0.15, 1.45, 1.6 - k * 0.2], [0.35, 1.25, -3], 36, 0); S.dof = { focus: 5.4, aper: 0.12 }; }
-      else { const k = __k(f, 34, 79, 'out'); __set(S, [-1.9 - k * 0.4, 1.5, -5.9 - k * 0.7], [-5.4, 1.75, -11], 36 - k * 3, 0.03); S.dof = { focus: 6.0 - k * 0.6, aper: 0.12 }; S.cap.ph.userData.dis(0); } }` },
+  { id: 'd01', query: 'scene=thinkofme&mode=roam&night=2', warm: 200, frames: 61,   // V 61.57–63.60 three chords: the whole opera house on one map, its open places lighting up
+    save: { night: 2, flags: { box5: 'stay', warned: true, mirror: 'take', unmask: 'take', auction: 'let' }, E: -2, C: 1, quests: { salary: 0 }, letters: ['l1', 'l2'] },
+    prep: `(() => { const g = window.__ctx.game; g.openMap(); g.sel = null; g.panel(); window.__pins = {}; for (const [id, p] of Object.entries(g.pins)) { window.__pins[id] = p.getAttribute('class'); } const M = document.getElementById('map'); for (const q of ['.mhead', '.mside', '.mleg', '.mx']) { const e = M.querySelector(q); if (e) e.style.display = 'none'; } const w = M.querySelector('.msvg'); w.style.transformOrigin = '50% 50%'; })()`, warm2: 60,
+    cam: `(f, S, ctx) => { const k = __k(f, 0, 61, 'out'), g = ctx.game; __ptr(0, 0, false);
+      document.querySelector('#map .msvg').style.transform = 'translateY(' + (2 - k * 1.5) + '%) scale(' + (1.0 + k * 0.1) + ')';
+      const order = ['roof', 'box5', 'foyer', 'stage', 'office', 'dress', 'stable', 'lake', 'lair', 'cell'], at = [0, 17, 19, 21, 33, 35, 37, 99, 99, 99];
+      order.forEach((id, i) => { const on = f >= at[i]; g.pins[id].setAttribute('class', on ? window.__pins[id] : 'pin lock'); }); }` },
+  { id: 'd06', query: 'scene=office&mode=roam&night=2', save: { night: 2, quests: {} }, warm: 420, frames: 36,   // V 63.60–64.80 free to wander: the managers' office
+    prep: `(() => { window.__ui('ui-marks'); })()`,
+    cam: `(f, S, ctx) => { const k = __k(f, 0, 36, 'lin'); __set(S, __mix([0.9, 1.62, 4.3], [0.6, 1.6, 3.3], k), [-0.5, 1.2, -1.2], 50, 0); S.dof = { focus: 4.6 - k, aper: 0.06 }; ctx.grade.exposure = 1.25; }` },
+  { id: 'd07', query: 'scene=stable&mode=roam&night=2', save: { night: 2, quests: {} }, warm: 420, frames: 36,   // V 64.80–66.00 the stables: a new side quest
+    prep: `(() => { window.__ui('ui-marks', 'ui-toast'); })()`,
+    events: { 2: `(() => { window.__ctx.game.quest('cesar', 0); })()` },
+    cam: `(f, S, ctx) => { const k = __k(f, 0, 36, 'lin'); __set(S, __mix([0.5, 1.62, 7.0], [0.2, 1.6, 6.0], k), [-0.5, 1.15, -3], 52, 0); S.dof = { focus: 5, aper: 0.05 }; ctx.grade.exposure = 1.35; }` },
+  { id: 'd02', query: 'scene=roof&night=2', warm: 820, frames: 79,   // V 66.00–68.63 the roof in one take: the lovers; on the third chord the focus finds the one who listens
+    cam: `(f, S, ctx) => { const k = __k(f, 0, 79, 'io'), r = __k(f, 30, 46, 'io'); S.cap.ph.userData.dis(0);
+      __set(S, __mix([5.3, 1.8, 0.9], [4.2, 1.95, -0.6], k), __mix([-3.2, 3.6, -11], [-4.0, 3.0, -11], k), 46 - r * 9, 0);
+      S.dof = { focus: 5.6 + r * 9.5, aper: 0.16 }; ctx.grade.exposure = 1.08; }` },
   { id: 'd03', query: 'scene=masquerade&night=4', save: { night: 4, flags: { mask: 'white', unmask: 'take' } }, warm: 620, frames: 154,   // V 68.63–73.77 the masked ball (VO)
     cam: `(f, S, ctx) => { const k = __k(f, 0, 154, 'io');
       __set(S, __mix([-6.2, 0.85, 10.2], [1.2, 2.5, 7.2], k), __mix([1, 2.0, -3], [0, 3.4, -9], k), 52 - k * 6, 0);

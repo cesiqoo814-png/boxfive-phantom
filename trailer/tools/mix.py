@@ -1,7 +1,7 @@
 # Sound for the trailer: the Toccata cut to the picture, the Phantom's English voice-over, a few effects.
 # usage: python mix.py [A|B]   → audio/mix.wav (48 kHz stereo) + a level report
 import sys, numpy as np, soundfile as sf, scipy.signal as sg
-R = '/Users/rentamac/Documents/boxfive-trailer/'; SR = 48000; DUR = 110.5; VOICE = sys.argv[1] if len(sys.argv) > 1 else 'A'
+R = '/Users/rentamac/Documents/boxfive-trailer/'; SR = 48000; DUR = 3296 / 30; SH = 19 / 30; VOICE = sys.argv[1] if len(sys.argv) > 1 else 'A'
 N = int(DUR * SR); rng = np.random.default_rng(7)
 db = lambda x: 10 ** (x / 20)
 def load(p):
@@ -20,10 +20,10 @@ rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
 # ---------- music: flourish 1, a held silence for the voice, then from the pedal on ----------
 m = load(R + 'audio/src/toccata48.wav'); music = np.zeros((N, 2))
 put(music, fade(m[:int(4.15 * SR)], 0, 0.08), 0.0)
-put(music, fade(m[int(12.5 * SR):int((12.5 + DUR - 6.0) * SR)], 0.01, 0), 6.0)          # video time = source time − 6.5 s
+put(music, fade(m[int(12.5 * SR):int((12.5 + DUR - 6.0 + SH) * SR)], 0.01, 0), 6.0 - SH)  # video time = source time − 6.5 s − SH
 # voice-over cues: (file, first speech s, last speech s, start in the film s, music duck dB)
-VO = [('heavy', 0.64, 2.91, 3.45, 0), ('seat', 0.63, 5.01, 29.75, -10), ('water', 0.47, 4.02, 43.4, -8), ('score', 0.63, 3.47, 51.0, -8), ('mask', 0.51, 2.61, 70.6, -12), ('kept', 0.46, 3.19, 100.6, -7)]
-if VOICE == 'B': VO = [('heavy', 0.69, 3.86, 3.2, 0), ('seat', 0.47, 5.41, 29.5, -9), ('water', 0.57, 3.59, 43.4, -6), ('score', 0.74, 3.61, 51.0, -6), ('mask', 0.78, 2.75, 70.6, -9), ('kept', 0.35, 3.03, 100.6, -5)]
+VO = [('heavy', 0.64, 2.91, 3.1, 0), ('seat', 0.63, 5.01, 29.75 - SH, -10), ('water', 0.47, 4.02, 43.4 - SH, -8), ('score', 0.63, 3.47, 51.0 - SH, -8), ('mask', 0.51, 2.61, 70.6 - SH, -12), ('kept', 0.46, 3.19, 100.6 - SH, -7)]
+if VOICE == 'B': VO = [('heavy', 0.69, 3.86, 2.6, 0), ('seat', 0.47, 5.41, 29.5 - SH, -10), ('water', 0.57, 3.59, 43.4 - SH, -8), ('score', 0.74, 3.61, 51.0 - SH, -8), ('mask', 0.78, 2.75, 70.6 - SH, -12), ('kept', 0.35, 3.03, 100.6 - SH, -7)]
 g = np.zeros(N)                                                                           # gain automation in dB
 t = np.arange(N) / SR
 for name, s0, s1, at, duck in VO:
@@ -31,7 +31,7 @@ for name, s0, s1, at, duck in VO:
     a, b = at - 0.35, at + (s1 - s0) + 0.45
     env = np.clip((t - a) / 0.35, 0, 1) * np.clip((b - t) / 0.6, 0, 1)
     g = np.minimum(g, duck * np.clip(env, 0, 1))
-g += -60 * np.clip((t - 108.3) / 2.1, 0, 1) ** 1.6                                        # final fade under the title
+g += -60 * np.clip((t - (108.3 - SH)) / 2.1, 0, 1) ** 1.6                                        # final fade under the title
 music *= db(g)[:, None]
 
 # ---------- voice: low shelf, a little presence, gentle compression, a dark hall ----------
@@ -61,18 +61,18 @@ for name, s0, s1, at, duck in VO:
 # ---------- effects (the game's own CC0 recordings + two synthesised hits) ----------
 fx = np.zeros((N, 2))
 S = lambda n: load(R + f'audio/src/{n}.wav')
-put(fx, fade(S('sfx_rattle')[:int(3.7 * SR)], 0.5, 0.6), 2.3, -24)                         # the crystals shiver
-put(fx, fade(S('sfx_fall'), 0.02, 0.1), 6.7, -15)
-put(fx, fade(S('sfx_shatter'), 0, 0.2), 8.47, -9)
-boom = load(R + 'audio/boom.wav'); put(fx, boom, 8.45, -7); put(fx, boom, 73.74, -11); put(fx, boom, 87.48, -6)
-put(fx, fade(S('sfx_thunder')[int(0.2 * SR):int(2.1 * SR)], 0.01, 0.9), 87.5, -10)        # the grasshopper
-put(fx, fade(S('amb_lake')[int(4 * SR):int(11.9 * SR)], 0.8, 0.9), 42.65, -25)
-put(fx, fade(S('amb_wind')[int(3 * SR):int(5.7 * SR)], 0.15, 0.3), 65.98, -24)
-put(fx, fade(S('amb_crowd')[int(6 * SR):int(11.2 * SR)], 0.4, 0.05), 68.6, -27)
-put(fx, fade(S('sfx_match')[:int(1.6 * SR)], 0.005, 0.6), 31.0, -22)
+put(fx, fade(S('sfx_rattle')[:int(3.2 * SR)], 0.5, 0.6), 2.2, -24)                         # the crystals shiver
+put(fx, fade(S('sfx_fall'), 0.02, 0.1), 6.7 - SH, -15)
+put(fx, fade(S('sfx_shatter'), 0, 0.2), 8.47 - SH, -9)
+boom = load(R + 'audio/boom.wav'); put(fx, boom, 8.45 - SH, -7); put(fx, boom, 73.74 - SH, -11); put(fx, boom, 87.48 - SH, -6)
+put(fx, fade(S('sfx_thunder')[int(0.2 * SR):int(2.1 * SR)], 0.01, 0.9), 87.5 - SH, -10)        # the grasshopper
+put(fx, fade(S('amb_lake')[int(4 * SR):int(11.9 * SR)], 0.8, 0.9), 42.65 - SH, -25)
+put(fx, fade(S('amb_wind')[int(3 * SR):int(5.7 * SR)], 0.15, 0.3), 65.98 - SH, -24)
+put(fx, fade(S('amb_crowd')[int(6 * SR):int(11.2 * SR)], 0.4, 0.05), 68.6 - SH, -27)
+put(fx, fade(S('sfx_match')[:int(1.6 * SR)], 0.005, 0.6), 31.0 - SH, -22)
 tk = np.arange(int(0.09 * SR)) / SR; tick = (np.sin(2 * np.pi * 1900 * tk) * np.exp(-tk / 0.006) * 0.7 + np.sin(2 * np.pi * 520 * tk) * np.exp(-tk / 0.02))[:, None] * np.ones((1, 2))
-CLICKS = [553, 931, 1074, 1226, 1433, 1749, 1864, 1880, 1941, 1973, 2314, 2625, 3228]          # frames at 30 fps
-for f in CLICKS: put(fx, tick, f / 30, -21)
+CLICKS = [553, 931, 1074, 1226, 1433, 1749, 2314, 2625, 3228]                                  # v1 frames at 30 fps (shifted below)
+for f in CLICKS: put(fx, tick, f / 30 - SH, -21)
 
 mix = music + voice + fx
 pk = np.abs(mix).max();
