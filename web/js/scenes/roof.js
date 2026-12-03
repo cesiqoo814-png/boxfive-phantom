@@ -113,7 +113,7 @@ export default {
       item(S, { id: 'page3', at: new THREE.Vector3(-5.3, 0.55, -10.9), hr: 0.3, gs: 0.12, reach: 2.2, quest: true, label: { zh: '雕像底座的缝', en: 'A crack in the plinth' }, verb: { zh: '伸手摸摸', en: 'Reach in' }, once: true, when: () => !G.has('page3'), use: (ctx) => { G.page('page3'); S.sayNow('page', 5); } });
     }
     item(S, { id: 'bees', at: [8.6, 0.9, -10.4], hr: 0.4, reach: 2.6, card: 'bees', gs: 0.14 });
-    item(S, { id: 'tele', at: [4.2, 1.45, -11.6], hr: 0.4, reach: 2.2, label: { zh: '望远镜', en: 'The telescope' }, verb: { zh: '看看巴黎', en: 'Look at Paris' }, card: 'noeiffel', use: (ctx) => { S.scope = true; Pl.shot({ look: [26, 4, -70], fov: 14, speed: 2 }); } });
+    item(S, { id: 'tele', at: [4.2, 1.45, -11.6], hr: 0.4, reach: 2.2, label: { zh: '望远镜', en: 'The telescope' }, verb: { zh: '看看巴黎', en: 'Look at Paris' }, card: 'noeiffel', use: (ctx) => { S.scope = true; Pl.shot({ look: [26, 4, -70], fov: 14, speed: 2 }); S.later(1.4, () => { if (S.scope) S.sayNow('scope', 7); }); } });
     item(S, { id: 'rose', at: roseHit.position.clone().add(new THREE.Vector3(0, 0.1, 0)), hr: 0.55, walk: false, reach: 2.4, label: { zh: '雪地里的玫瑰', en: 'A rose in the snow' }, verb: { zh: '拾起它', en: 'Pick it up' }, once: true, when: () => !roam, use: (ctx) => blow(ctx) });
     S.onUp = (ctx, e, click) => { if (S.scope && click) { S.scope = false; Pl.shot(null); return true; } return false; };
     if (!roam) zone(S, [-4.6, 0, -9.6], 2.8, (ctx) => meet(ctx));

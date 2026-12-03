@@ -64,7 +64,11 @@ export class UI {
     }
     if (!cleared) list.appendChild(el('li', 'note', this.t(T.ui.progLocked)));
   }
-  toggleProg(v = !this.progOpen) { this.progOpen = v; if (v) this.buildProg(); this.prog.classList.toggle('open', v); }
+  toggleProg(v = !this.progOpen) {
+    this.progOpen = v; if (v) this.buildProg(); this.prog.classList.toggle('open', v);
+    // after an ending there is nothing to go back to: closing the programme without picking a night returns to the ending
+    const G = this.ctx?.game; if (!v && G?.endedId) setTimeout(() => { if (G.endedId && !G.endEl.classList.contains('open')) G.ending(G.endedId, true); }, 60);
+  }
   sceneChange(i, def, list) {
     this.scenes = list; this.cur = i; this.buildProg();
     this.clearHots(); this.sub.classList.remove('on'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');

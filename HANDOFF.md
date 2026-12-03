@@ -74,3 +74,12 @@ Proposal page: https://kzyahfaxhxppsryq-pg.agentspace.page/ (src review/playabil
 - Help card ("?" in the top bar, auto-opens once per save; touch and desktop versions).
 - Ending screen: stats across all playthroughs (endings, quests, letters, discoveries = cards opened, story items, branches), a "再来一轮" CTA, a story tree (CHOICES in world.js; s.ever records every choice ever taken), and a hint for the next missing ending.
 - All agent.space references were removed (programme footer, playbill ticket, ending ticket).
+
+## v5.2 (2026-12-03): Chloe's second round
+- Markers = option C from review/marker-options (breathing dot + ripple; letter red, quest blue, talk hollow). Items now walk first and are used on arrival (fixes the telescope firing while walking).
+- Music never just stops: audio.setBed/playBed. Free visits play a quiet bed per place (BED in game.js); one-shot cues hand over to the scene's FALLBACK bed when they end.
+- Scene change closes every panel (game.closePanels). The info card's frame is an outline on the panel (it no longer scrolls away from the text). Close buttons are 48 px.
+- Map: blue count badges on open places plus a "这里可能有" teaser list (game.hintsFor(loc), driven by night + quest state).
+- Lake N1 ride ×1.7 with the siren at ride 11. Fall: S.goTo routes along the aisles and the crash shot is held until u=6.5. Masquerade follow → the Persian at the top of the stairs (persTop1–4) → N5; stay → stayRing.
+- Chapter/night cards share one layout (small night line, big zh title, en on its own line).
+- Ending: one screen. A ticket (tap → stub popup with the full text); six tiles open detail lists where locked entries are blurred with a where-to-look hint; branches → story tree. Closing the programme after an ending reopens the ending (game.endedId), so you can't get stuck in the finale.

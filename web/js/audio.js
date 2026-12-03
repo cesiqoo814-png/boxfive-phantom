@@ -71,12 +71,17 @@ export class Audio {
         const s = this.ac.createBufferSource(); s.buffer = b; s.loop = o.loop ?? t.loop ?? true;
         if (t.loopStart != null) { s.loopStart = t.loopStart; s.loopEnd = t.loopEnd || b.duration; }
         s.connect(g); s.start(this.now + 0.05, o.offset ?? t.offset ?? 0); cur.nodes.push(s);
+        // a one-shot cue that runs out hands over to the scene's quiet bed, so the music never just stops
+        if (!s.loop) s.onended = () => { if (this.cur === cur && this.bed && this.bed[0] !== name) this.music(this.bed[0], { gain: this.bed[1], fadeIn: 5 }); };
       });
     } else if (SYNTH[name]) {
       SYNTH[name](this, g, this.now + 0.1, cur);
     }
     return cur;
   }
+  // bed: the quiet loop a scene falls back to (and plays on free visits)
+  setBed(name, gain = 0.4) { this.bed = name ? [name, gain] : null; }
+  playBed() { if (this.bed) this.music(this.bed[0], { gain: this.bed[1], fadeIn: 4 }); }
   stopMusic(fade = 2) {
     const c = this.cur; if (!c) return; this.cur = null;
     c.dead = true;

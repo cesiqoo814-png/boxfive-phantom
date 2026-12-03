@@ -133,6 +133,7 @@ add('lair', {
 });
 add('roof', {
   r1: b('雪停了。屋顶上只剩下你的脚印。', 'The snow has stopped. Only your footprints cross the roof.'),
+  scope: b('望远镜里是 1881 年的巴黎：屋顶、烟囱、塞纳河。还没有埃菲尔铁塔，它要到 1889 年才建成。点一下画面退出。', 'Paris in 1881: roofs, chimneys, the Seine. No Eiffel Tower yet; it goes up in 1889. Tap to step back.'),
   lyre: b('你拨了一下阿波罗的竖琴。铜弦没有声音，风替它唱了一句。', 'You pluck Apollo’s lyre. The bronze strings are silent; the wind sings for them.'),
   page: b('雕像底座的缝里塞着一页乐谱，边上结了一层霜。', 'A page of music is stuffed into a crack in the plinth, rimed with frost.'),
 });
@@ -154,6 +155,12 @@ add('masquerade', {
   persian2: b('波斯人：“他寄出的每一封信，我都想读一读。如果你找到了，记得告诉我。”', 'The Persian: “I should like to read every letter he has sent. If you find them, tell me.”'),
   persian3: b('波斯人：“你把信都找齐了？去经理办公室看看。我把手稿留在那儿了。”', 'The Persian: “You have found them all? Look in the managers’ office. I left my manuscript there.”'),
   rdYou: b('红死神径直朝你走来：“你见过我的脸。你还敢来？”', 'The Red Death walks straight up to you: “You have seen my face. And still you come?”'),
+  persTop1: b('柱子后面走出一个戴羔皮帽的人：“你也跟上来了。他往地底下去了，走的是地窖第五层那条路。”', 'A man in an astrakhan cap steps from behind a column: “So you followed too. He has gone down — by the way through the fifth cellar.”'),
+  persTop2: b('波斯人：“一路往下，到了湖边，别听水里的歌。他的门在湖的另一边。”', 'The Persian: “Go all the way down. At the lake, do not listen to the song in the water. His door is on the far side.”'),
+  persTop3: b('波斯人：“他下一次动手，就在他那部《唐璜的胜利》首演的晚上。到时候，你得赶在劳尔前面。”', 'The Persian: “He will strike again on the night his Don Juan Triumphant opens. When it comes, you must be there before Raoul.”'),
+  persTop4: b('三个月后，《唐璜的胜利》首演。', 'Three months later, Don Juan Triumphant opens.'),
+  stayRing: b('克里斯汀悄悄把链子上的戒指给你看：“劳尔和我订婚了。别告诉任何人。”', 'Christine quietly shows you the ring on its chain: “Raoul and I are engaged. Tell no one.”'),
+  stayEnd: b('三个月后，《唐璜的胜利》首演。', 'Three months later, Don Juan Triumphant opens.'),
   maskQ: b('舞会开始前，先挑一张面具。', 'Before the ball, choose a mask.'),
 });
 add('finale', {

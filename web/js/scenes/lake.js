@@ -121,8 +121,8 @@ export default {
       if (roam) { ctx.audio.stopMusic(2); S.say('r1', 5); S.later(3, (ctx) => ctx.game.objective({ zh: '点击水面 · 看看岸边 · 想去别处就打开地图', en: 'Click the water, look along the shore — open the map to go elsewhere' })); return; }
       ctx.audio.music('barcarolle', { gain: 0.85, verb: 0.35 });
       if (n5) { S.say('n5a', 6); S.say('n5b', 6); return; }
-      S.say('l1', 6.5); S.say('l2', 8); S.say('l3', 6);
-      S.later(8, (ctx) => ctx.game.objective({ zh: '点击水面，唤起烛台', en: 'Click the water to raise the candles' }));
+      S.say('l1', 6);
+      S.later(2, (ctx) => ctx.game.objective({ zh: '点击水面，唤起烛台', en: 'Click the water to raise the candles' }));
     };
     // the siren (night one): a voice under the water
     async function siren(ctx) {
@@ -137,6 +137,7 @@ export default {
         S.later(4.2, () => { S.sayNow('sirenSaved', 7); G.flag('metPersian', true); G.seen('siren'); if (G.quest('persian') === undefined) G.quest('persian', 0); });
         S.later(9, () => { S.pause = false; });
       } else { S.sayNow('sirenNo', 5); S.later(3, () => { S.pause = false; }); }
+      S.later(r === 'go' ? 15 : 5.5, () => { S.say('l2', 6); S.say('l3', 5); });
     }
     S.onUp = (ctx, e, click) => {
       if (!click) return false;
@@ -149,10 +150,10 @@ export default {
     const look = new THREE.Vector3();
     S.update = (dt, ctx) => {
       const t = S.t, P = ctx.pointer;
-      if (!roam && !S.pause) S.ride += dt * (n5 ? 2.1 : 1);
+      if (!roam && !S.pause) S.ride += dt * (n5 ? 2.1 : 1.7);
       if (n5 && S.ride > 16 && S.once('n5c')) S.sayNow(G.flag('raoulTrapped') ? 'n5c' : 'n5d', 6);
       if (n5 && S.ride > 34 && S.once('n5e')) S.sayNow('n5e', 5);
-      if (!roam && !n5 && N === 1 && S.ride > 19 && S.once('siren')) siren(ctx);
+      if (!roam && !n5 && N === 1 && S.ride > 11 && S.once('siren')) siren(ctx);
       const R = roam ? 22 + Math.sin(t * 0.05) * 1.2 : S.ride;
       const bz = 3 - R * 1.05; boat.position.set(Math.sin(t * 0.12) * 0.5, Math.sin(t * 1.1) * 0.025, Math.max(bz, -58));
       boat.rotation.z = Math.sin(t * 0.9) * 0.012; boat.rotation.y = Math.sin(t * 0.12 + 1) * 0.06;

@@ -156,9 +156,18 @@ export default {
           { id: 'stay', label: { zh: '留在灯下', en: 'Stay in the light' }, note: { zh: '守着克里斯汀', en: 'Stay close to Christine' } }] });
         ctx.game.flag('redDeath', r); Pl.shot(null);
         if (r === 'follow') { G.flag('knowsRoute', true); if (G.quest('persian') === undefined) G.quest('persian', 0); } else G.rel('C', -1);
-        if (r === 'follow') { S.sayNow('follow', 6); ctx.game.objective({ zh: '走上大楼梯，跟上他', en: 'Climb the Grand Staircase after him' }); S.goal = new THREE.Vector3(0, 0, -9); S.climb = true; S.later(25, (ctx) => { if (S.once('up')) ctx.next(); }); }
-        else { S.sayNow('stay', 6); S.later(7, (ctx) => ctx.next()); }
+        if (r === 'follow') { S.sayNow('follow', 6); ctx.game.objective({ zh: '走上大楼梯，跟上他', en: 'Climb the Grand Staircase after him' }); S.goal = new THREE.Vector3(0, 0, -9); S.climb = true; }
+        else { S.sayNow('stay', 5); S.say('stayRing', 7); S.say('stayEnd', 5); S.later(18, (ctx) => ctx.next()); }
       });
+    }
+    // at the top of the stairs: the Persian, who knows where Erik went and when he will strike
+    function topOfStairs(ctx) {
+      Pl.locked = true; ctx.game.objective(null); S.goal = null;
+      const per = npc('persian'); per.position.set(-1.6, LY, LZ - 1.2); scene.add(per);
+      Pl.shot({ look: per.position.clone().add(new THREE.Vector3(0, 1.5, 0)), fov: 38, speed: 1.4 });
+      S.sayNow('persia', 5); S.say('persTop1', 7); S.say('persTop2', 7); S.say('persTop3', 7);
+      ctx.game.seen('persian'); if (ctx.game.quest('persian') === undefined) ctx.game.quest('persian', 0);
+      S.later(27, (ctx) => { S.sayNow('persTop4', 5); }); S.later(32, (ctx) => ctx.next());
     }
     S.onUp = (ctx, e, click) => {
       if (!click) return false;
@@ -169,7 +178,7 @@ export default {
     S.update = (dt, ctx) => {
       const t = S.t, P = ctx.pointer;
       if (ctx.Q.get('ph') === 'rd' && t > 3) arrive(ctx);
-      if (S.climb && Pl.pos.z < -8 && S.once('up')) { S.sayNow('persia', 7); ctx.game.seen('persia'); ctx.ui.openCard('persia'); S.later(3, (ctx) => ctx.next()); }
+      if (S.climb && Pl.pos.z < -8 && S.once('up')) topOfStairs(ctx);
       const r = S.rdT > 0 ? t - S.rdT : -1, freeze = r >= 0 ? smooth(0, 2.5, r) : 0;
       crowd.forEach((f, i) => {
         const d = 1 - smooth(0.5 + i * 0.3, 4 + i * 0.3, t) + freeze * 0.85; f.userData.m.userData.dis(d); f.userData.f.userData.dis(d);

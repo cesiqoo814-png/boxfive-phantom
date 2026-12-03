@@ -12,6 +12,9 @@ const v3 = new THREE.Vector3();
 const fresh = () => ({ night: 0, chainI: 0, E: 0, C: 0, R: 0, flags: {}, items: [], quests: {}, visits: {} });
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const fmt = (o, n) => ({ zh: o.zh.replace('{n}', n), en: o.en.replace('{n}', n) });
+// quiet music beds: free visits play them; one-shot cues fall back to them when they end
+const BED = { foyer: ['waltz', 0.28], box5: ['angel', 0.32], stage: ['rooftop', 0.45], dress: ['angel', 0.38], office: ['rooftop', 0.32], stable: ['rooftop', 0.3], lake: ['barcarolle', 0.42], lair: ['drone', 0.5], roof: ['roof', 0.4] };
+const FALLBACK = { prologue: ['drone', 0.35], thinkofme: ['angel', 0.32], mirror: ['angel', 0.38], fall: ['drone', 0.4], masquerade: ['waltz', 0.35], lair: ['drone', 0.5], finale: ['drone', 0.5], cell: ['drone', 0.5], lake: ['barcarolle', 0.42], roof: ['roof', 0.4] };
 
 export class Game {
   static async load() { try { return await store.get(SAVE); } catch (e) { return null; } }
@@ -192,27 +195,72 @@ export class Game {
       { k: { zh: '分支', en: 'Branches' }, n: CHOICES.reduce((a, c) => a + (this.s.ever[c.key] || []).length, 0), of: CHOICES.reduce((a, c) => a + Object.keys(c.o).length, 0) },
     ];
   }
-  ending(id) {
+  // the ending: one screen. A theatre ticket (tap for the full stub), the seven endings, six progress tiles you can open, what to try next.
+  ending(id, again) {
     const first = !this.s.endings.includes(id);
     if (first) { this.s.endings.push(id); this.save(); }
-    document.body.classList.add('cleared');
+    this.endedId = id; document.body.classList.add('cleared');
     const E = T.endings[id], all = Object.keys(T.endings);
-    const extra = [];
-    if (this.s.flags.oldRaoul && id !== 'box') extra.push({ zh: '1911 年，拍卖会上那位坐轮椅的老先生，把八音盒带回了家。', en: 'In 1911 the old man in the wheelchair took the music box home.' });
-    if (this.has('musicbox') && id !== 'ghost') extra.push({ zh: '你买下的那只八音盒，至今还会在半夜自己响起来。', en: 'The music box you bought still plays by itself at midnight.' });
     const next = all.find((k) => !this.s.endings.includes(k));
+    const txt = this.ctx.ui.lang === 'en' ? E.text.en : E.text.zh, mm = txt.match(/^[^。.!?！？]*[。.!?！？]?/), line = mm ? mm[0] : txt;
     const box = this.endEl.querySelector('.ge');
-    box.innerHTML = `<div class="k">${this.t(T.ui.endingK)} · ${E.num}${first ? ` <b class="new">${this.t({ zh: '新解锁', en: 'New' })}</b>` : ''}</div><h3>${this.t(E.title)}</h3><div class="d">${this.t(E.text)}</div>${extra.map((x) => `<div class="d2">${this.t(x)}</div>`).join('')}
-      <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}${k === id ? ' cur' : ''}"><i>${T.endings[k].num}</i></span>`).join('')}</div>
-      <div class="endc">${this.t(T.ui.endingsFound)} ${this.s.endings.length} / ${all.length}</div>
-      <div class="stats">${this.progress().map((p) => `<div><b>${p.n}<small>/${p.of}</small></b><span>${this.t(p.k)}</span><i style="width:${Math.round(100 * p.n / Math.max(1, p.of))}%"></i></div>`).join('')}</div>
-      ${next ? `<div class="tease">${this.t({ zh: '还有一个结局在等你：', en: 'An ending still waits for you: ' })}<em>${this.t(T.endings[next].hint)}</em></div>` : `<div class="tease">${this.t({ zh: '七个结局你都找到了。五号包厢永远为你留着。', en: 'You have found all seven endings. Box Five is yours for ever.' })}</div>`}
-      <div class="pbb"><button class="again primary">${this.t({ zh: '再来一轮', en: 'Play again' })}</button><button class="treeb">${this.t({ zh: '剧情树', en: 'Story tree' })}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button><button class="cred">${this.t(T.ui.credits)}</button></div>`;
-    box.querySelector('.again').addEventListener('click', () => { this.hideEnding(); this.restart(); });
+    box.innerHTML = `<div class="eg">
+      <button class="tix">
+        <div class="tm"><div class="th"><span>BOX FIVE</span><span>LOGE Nº 5</span></div>
+          <div class="tk">${this.t(T.ui.endingK)} · ${E.num}${first && !again ? ` <b class="new">${this.t({ zh: '新解锁', en: 'New' })}</b>` : ''}</div>
+          <h3>${this.t(E.title)}</h3><p>${line}</p><div class="tt">${this.t({ zh: '点开票根，看完整结局', en: 'Open the stub for the full ending' })} →</div></div>
+        <div class="ts"><i>ADMIT ONE</i><b>${E.num}</b></div>
+      </button>
+      <div class="er">
+        <div class="ends">${all.map((k) => `<span class="${this.s.endings.includes(k) ? 'on' : ''}${k === id ? ' cur' : ''}"><i>${T.endings[k].num}</i></span>`).join('')}</div>
+        <div class="stats">${this.progress().map((p, n) => `<button data-k="${n}"><b>${p.n}<small>/${p.of}</small></b><span>${this.t(p.k)}</span><i style="width:${Math.round(100 * p.n / Math.max(1, p.of))}%"></i></button>`).join('')}</div>
+        <div class="tease">${next ? `${this.t({ zh: '下一个结局的线索：', en: 'A clue to the next ending: ' })}<em>${this.t(T.endings[next].hint)}</em>` : this.t({ zh: '七个结局你都找到了。五号包厢永远为你留着。', en: 'All seven endings found. Box Five is yours for ever.' })}</div>
+        <div class="pbb"><button class="again primary">${this.t({ zh: '再来一轮', en: 'Play again' })}</button><button class="treeb">${this.t({ zh: '剧情树', en: 'Story tree' })}</button><button class="night">${this.t({ zh: '从某一夜重来', en: 'Replay a night' })}</button></div>
+      </div></div>`;
+    box.querySelector('.tix').addEventListener('click', () => this.openStub(id));
+    box.querySelectorAll('.stats button').forEach((b) => b.addEventListener('click', () => this.openDetail(+b.dataset.k)));
+    box.querySelector('.again').addEventListener('click', () => { this.endedId = null; this.hideEnding(); this.restart(); });
     box.querySelector('.treeb').addEventListener('click', () => this.openTree(id));
     box.querySelector('.night').addEventListener('click', () => { this.hideEnding(); this.ctx.ui.toggleProg(true); });
-    box.querySelector('.cred').addEventListener('click', () => this.ctx.ui.openCard('sources'));
-    this.endEl.scrollTop = 0; this.endEl.classList.add('open'); document.body.classList.add('ending'); this.objective(null); vibrate();
+    this.endEl.classList.add('open'); document.body.classList.add('ending'); this.objective(null); if (!again) vibrate();
+  }
+  // the ticket stub: the whole ending
+  openStub(id) {
+    const E = T.endings[id], extra = [];
+    if (this.s.flags.oldRaoul && id !== 'box') extra.push({ zh: '1911 年，拍卖会上那位坐轮椅的老先生，把八音盒带回了家。', en: 'In 1911 the old man in the wheelchair took the music box home.' });
+    if (this.has('musicbox') && id !== 'ghost') extra.push({ zh: '你买下的那只八音盒，至今还会在半夜自己响起来。', en: 'The music box you bought still plays by itself at midnight.' });
+    this.showDetail(`<div class="stub"><div class="sk">ADMIT ONE · LOGE Nº 5 · ${this.t(T.ui.endingK)} ${E.num}</div><h3>${this.t(E.title)}</h3><div class="sd">${this.t(E.text)}</div>${extra.map((x) => `<div class="sx">${this.t(x)}</div>`).join('')}<div class="sf">${this.t({ zh: '今晚为你保留', en: 'Kept for you tonight' })}</div></div>`, 'stubbed');
+  }
+  // the six tiles: what you have, and a glimpse of what is still hidden
+  openDetail(k) {
+    const lock = (t, hint) => `<div class="dl locked"><b class="blur">${t}</b><span>${this.t(hint)}</span></div>`;
+    const got = (t, sub) => `<div class="dl"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+    const W = (zh, en) => ({ zh, en });
+    let title, body = '';
+    if (k === 0) { title = W('结局', 'Endings'); body = Object.keys(T.endings).map((e) => { const E = T.endings[e]; return this.s.endings.includes(e) ? got(`${E.num} · ${this.t(E.title)}`) : lock(`${E.num} · ？？？`, E.hint); }).join(''); }
+    if (k === 1) { title = W('支线', 'Quests'); const START = { salary: W('从经理办公室开始', 'It starts in the managers’ office'), cesar: W('马厩里少了什么', 'Something is missing from the stables'), score: W('三页乐谱散落在歌剧院里', 'Three pages of music are scattered about'), giry: W('问问门厅的领座员', 'Ask the box keeper in the foyer'), persian: W('湖上、楼梯上，都有人认识他', 'Someone on the lake, on the stairs, knows him') };
+      body = Object.keys(QUESTS).map((q) => { const st = this.s.quests[q], Q = QUESTS[q], done = this.s.everQuests.includes(q); return done ? got(`✓ ${this.t(Q.t)}`) : st !== undefined ? got(this.t(Q.t), this.t(fmt(Q.steps[Math.min(st, Q.steps.length - 1)], q === 'score' ? this.pages() : this.s.letters.length))) : lock('？？？？', START[q]); }).join(''); }
+    if (k === 2) { title = W('幽灵来信', 'Letters'); const WHERE = { l1: W('1911 年的拍卖会上', 'At the 1911 auction'), l2: W('第一夜，五号包厢', 'Night one, Box Five'), l3: W('化妆间', 'The dressing room'), l4: W('地下湖', 'The lake'), l5: W('巢穴', 'The lair'), l6: W('屋顶', 'The roof'), l7: W('大楼梯', 'The Grand Staircase'), l8: W('舞台后台', 'Backstage') };
+      body = Object.keys(T.letters).map((l) => this.s.letters.includes(l) ? `<button class="dl" data-l="${l}"><b>${this.t(T.letters[l].title)}</b><span>${this.t({ zh: '点开重读', en: 'Tap to read' })}</span></button>` : lock('？？？？', WHERE[l])).join(''); }
+    if (k === 3) { title = W('见闻', 'Discoveries'); const cards = Object.keys(T.cards).filter((c) => c !== 'sources' && c !== 'ending'); const seen = cards.filter((c) => this.s.seen.includes(c)), unseen = cards.filter((c) => !this.s.seen.includes(c));
+      body = seen.map((c) => `<button class="dl" data-c="${c}"><b>${this.t(T.cards[c].title)}</b></button>`).join('') + (unseen.length ? `<div class="dsep">${this.t({ zh: `还有 ${unseen.length} 个见闻没被发现，比如：`, en: `${unseen.length} discoveries still hidden, such as:` })}</div>` + unseen.slice(0, 4).map((c) => lock(this.t(T.cards[c].title), W('点开场景里的小光点', 'Tap the little lights in the scenes'))).join('') : ''); }
+    if (k === 4) { title = W('剧情物件', 'Story items'); const HINT = { musicbox: W('1911 年，它在拍卖台上', 'On the auction block in 1911'), envelope: W('经理办公室的保险箱', 'The managers’ safe'), girynote: W('门厅的领座员', 'The box keeper in the foyer'), fan: W('第二夜，某个座位底下', 'Night two, under a seat'), page1: W('后台', 'Backstage'), page2: W('化妆间', 'The dressing room'), page3: W('屋顶', 'The roof'), manuscript: W('集齐八封信之后', 'Once you have all eight letters'), mask: W('舞会前的面具摊', 'The mask stall before the ball') };
+      const NAME = { ...ITEMS, mask: W('舞会面具', 'A ball mask') };
+      body = STORY_ITEMS.map((i) => this.s.everItems.includes(i) ? got(this.t(NAME[i])) : lock(this.t(NAME[i]), HINT[i])).join(''); }
+    if (k === 5) { this.openTree(this.endedId); return; }
+    this.showDetail(`<div class="dk">${this.t(title)}</div><div class="dls">${body}</div>`);
+    this.detail.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => this.readLetter(b.dataset.l)));
+    this.detail.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => this.ctx.ui.openCard(b.dataset.c)));
+  }
+  showDetail(html, cls = '') {
+    if (!this.detail) {
+      this.detail = el('section', 'gdet', '<div class="gd"><button class="x">×</button><div class="gdc"></div></div>');
+      (document.getElementById('app') || document.body).appendChild(this.detail);
+      this.detail.querySelector('.x').addEventListener('click', () => this.detail.classList.remove('open'));
+      this.detail.addEventListener('click', (e) => { if (e.target === this.detail) this.detail.classList.remove('open'); });
+    }
+    this.detail.querySelector('.gd').className = 'gd ' + cls;
+    this.detail.querySelector('.gdc').innerHTML = html; this.detail.classList.add('open');
   }
   // the story tree: the five nights left to right, each branching choice, the ones you have taken lit up
   openTree(cur) {
@@ -269,7 +317,7 @@ export class Game {
     }
     this.ctx.goTo('gate', { cut: true });
   }
-  restart() { this.newGame(); this.closeMap(); this.ctx.goTo('prologue', { force: true }); }
+  restart() { this.endedId = null; this.newGame(); this.closeMap(); this.ctx.goTo('prologue', { force: true }); }
   next(S) {
     const id = S?.def?.id;
     if (id === 'gate') { this.newGame(); this.ctx.goTo('prologue'); return; }
@@ -302,7 +350,7 @@ export class Game {
     this._nightGo = go; clearTimeout(this._nt); this._nt = setTimeout(() => this._nightGo?.(), 7000);
   }
   replayNight(n) {
-    const snap = this.s.snaps[n]; if (!snap) return;
+    const snap = this.s.snaps[n]; if (!snap) return; this.endedId = null;
     const keep = { letters: this.s.letters, seen: this.s.seen, endings: this.s.endings, snaps: this.s.snaps };
     this.s = { ...clone(snap), ...keep, v: 3 }; this.save();
     this.hideEnding(); this.startNight(n);
@@ -347,7 +395,8 @@ export class Game {
       const pin = document.createElementNS(NS, 'g'); pin.setAttribute('class', 'pin'); pin.dataset.id = id;
       const fy = p.y < 60 ? p.y + 30 : p.y - 46;
       pin.innerHTML = `<circle class="halo" cx="${p.x}" cy="${p.y}" r="9"/><circle class="c" cx="${p.x}" cy="${p.y}" r="9" stroke-width="2.5"/><circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/><text x="${p.x + p.ox}" y="${p.y + p.oy}" text-anchor="${p.ax}"></text>
-        <g class="flag"><rect x="${p.x - 46}" y="${fy - 15}" width="92" height="26" rx="13"/><text class="ft" x="${p.x}" y="${fy + 3}" text-anchor="middle"></text></g>`;
+        <g class="flag"><rect x="${p.x - 46}" y="${fy - 15}" width="92" height="26" rx="13"/><text class="ft" x="${p.x}" y="${fy + 3}" text-anchor="middle"></text></g>
+        <g class="badge"><circle cx="${p.x + 13}" cy="${p.y - 13}" r="10"/><text x="${p.x + 13}" y="${p.y - 8.5}" text-anchor="middle"></text></g>`;
       pin.addEventListener('click', (e) => { e.stopPropagation(); this.pick(id); });
       g.appendChild(pin); this.pins[id] = pin;
     }
@@ -371,6 +420,8 @@ export class Game {
       pin.querySelector('text').textContent = (LOC[id].name[this.ctx.ui.lang === 'en' ? 'en' : 'zh']);
       pin.querySelector('.ft').textContent = here ? (this.ctx.ui.lang === 'en' ? 'You are here' : '你在这里') : (this.ctx.ui.lang === 'en' ? 'Tonight' : '今晚主线');
       pin.classList.toggle('flagged', st === 'main' || here);
+      const hn = st === 'open' ? this.hintsFor(id).length : 0;
+      pin.querySelector('.badge text').textContent = hn; pin.classList.toggle('hinted', hn > 0);
     }
     this.panel();
     M.classList.add('open'); document.body.classList.add('mapping');
@@ -391,12 +442,65 @@ export class Game {
     if (id) {
       const st = this.open(id), L = LOC[id];
       const why = st ? '' : `<p class="why">${this.t(this.lockWhy(id))}</p>`;
-      loc.innerHTML = `<div class="lk">${st === 'main' ? this.t({ zh: '今晚的主线', en: 'Tonight’s story' }) : st ? this.t({ zh: '可以去逛', en: 'Free to explore' }) : this.t({ zh: '还去不了', en: 'Not open' })}</div><h4>${this.t(L.name)}</h4>${why}${st ? `<button class="mgo">${this.t(st === 'main' ? { zh: '开始今晚的故事', en: 'Begin tonight’s story' } : { zh: '前往', en: 'Go there' })} →</button>` : ''}`;
+      const hs = st === 'open' ? this.hintsFor(id) : [];
+      const hl = hs.length ? `<div class="mh"><div class="mhk">${this.t({ zh: '这里可能有', en: 'You might find' })}</div>${hs.map((h) => `<div class="mhi ${h.k}"><i></i>${this.t(h.t)}</div>`).join('')}</div>` : '';
+      loc.innerHTML = `<div class="lk">${st === 'main' ? this.t({ zh: '今晚的主线', en: 'Tonight’s story' }) : st ? this.t({ zh: '可以去逛', en: 'Free to explore' }) : this.t({ zh: '还去不了', en: 'Not open' })}</div><h4>${this.t(L.name)}</h4>${why}${hl}${st ? `<button class="mgo">${this.t(st === 'main' ? { zh: '开始今晚的故事', en: 'Begin tonight’s story' } : { zh: '前往', en: 'Go there' })} →</button>` : ''}`;
       const b = loc.querySelector('.mgo'); if (b) b.addEventListener('click', () => this.visit(id));
       if (st === 'main') loc.insertAdjacentHTML('beforeend', `<p class="warn">${this.t({ zh: '主线开始后，今晚就没法再回头逛了。', en: 'Once the story starts, you cannot come back to explore tonight.' })}</p>`);
     } else loc.innerHTML = `<p class="hint">${this.t({ zh: '点地图上亮着的地点', en: 'Tap a lit place on the map' })}</p>`;
     rel.innerHTML = ['E', 'C', 'R'].map((ax) => `<div><b>${this.t(REL[ax].name)}</b>${this.t(REL[ax].lv(this.s[ax]))}</div>`).join('');
     for (const [pid, pin] of Object.entries(this.pins)) pin.classList.toggle('sel', pid === id);
+  }
+  // teasers for what a place holds tonight (vague on purpose), so the other places are worth a visit
+  hintsFor(loc) {
+    const n = this.s.night, f = this.s.flags, q = this.s.quests, L = this.s.letters, has = (i) => this.has(i), out = [];
+    const add = (zh, en, k = 'item') => out.push({ t: { zh, en }, k });
+    if (loc === 'foyer') {
+      if (n <= 3 && q.giry !== 'done' && !has('girynote')) add('领座员吉里太太在楼梯下', 'Madame Giry waits at the foot of the stairs', 'person');
+      if ((n >= 2 || f.metPersian) && q.persian === undefined) add('一个戴羔皮帽的外国人', 'A foreigner in an astrakhan cap', 'person');
+      if (L.length >= 8 && q.persian !== 'done') add('那个波斯人有话对你说', 'The Persian has something to tell you', 'quest');
+      if (!f.mask && n <= 3) add('门口摆着一个面具摊', 'A mask stall by the door');
+      if (!L.includes('l7')) add('楼梯柱上挂着什么', 'Something hangs on the newel post', 'letter');
+    }
+    if (loc === 'box5') {
+      if (has('envelope')) add('把信封留在他的座位上', 'Leave the envelope on his seat', 'quest');
+      if (has('girynote')) add('替吉里太太送信', 'Deliver Madame Giry’s letter', 'quest');
+      if (f.passage && n >= 2 && n <= 4) add('柱子后面有一条路', 'There is a way behind the column', 'story');
+      if (n === 2 && !has('fan')) add('座位底下有东西', 'Something under a seat');
+      if (n === 2 || n === 4) add('台上在排练', 'A rehearsal on stage');
+    }
+    if (loc === 'stage') {
+      if (n <= 1) add('布景工头布凯有故事要讲', 'Buquet the stagehand has a story', 'person');
+      if (!has('page1')) add('提词箱里好像有东西', 'Something in the prompter’s box', 'quest');
+      if (!L.includes('l8')) add('吊杆的绳子上别着什么', 'Something pinned to a fly rope', 'letter');
+    }
+    if (loc === 'office') {
+      if (n <= 3) add('两位经理正为一封信吵架', 'The managers are arguing over a letter', 'person');
+      if (n >= 2 && q.salary !== 'done' && !f.envTaken) add('保险箱今晚没锁', 'The safe is unlocked tonight', 'quest');
+      if (L.length >= 8 && !has('manuscript')) add('桌上多了一份手稿', 'A manuscript has appeared on the desk', 'quest');
+    }
+    if (loc === 'dress') {
+      if (!L.includes('l3')) add('化妆台的抽屉', 'The dressing-table drawer', 'letter');
+      if (n >= 2 && !has('page2')) add('小提琴盒里有东西', 'Something in the violin case', 'quest');
+      add('花束上有一张卡片', 'A card on the bouquet');
+    }
+    if (loc === 'stable') {
+      if (q.cesar === undefined || q.cesar === 0) add('马厩里少了一匹马', 'A horse is missing', 'quest');
+    }
+    if (loc === 'lake') {
+      if (q.cesar === 1) add('岸边站着一匹白马', 'A white horse on the shore', 'quest');
+      add('有人提着灯在岸边走', 'Someone walks the shore with a lantern', 'person');
+      if (!L.includes('l4')) add('水面上漂着一个瓶子', 'A bottle floating on the water', 'letter');
+    }
+    if (loc === 'lair') {
+      if (this.pages() >= 3 && q.score !== 'done') add('管风琴在等那三页乐谱', 'The organ waits for the three pages', 'quest');
+      if (!L.includes('l5')) add('琴上摊着乐谱', 'A score lies open on the organ', 'letter');
+    }
+    if (loc === 'roof') {
+      if (n >= 3 && !has('page3')) add('雕像底座的缝里有东西', 'Something in a crack in the plinth', 'quest');
+      if (!L.includes('l6')) add('蜂箱底下', 'Under the beehives', 'letter');
+    }
+    return out;
   }
   lockWhy(id) {
     if (id === 'cell') return { zh: '只有终章那一夜才会去到这里。', en: 'You only come here on the last night.' };
@@ -415,6 +519,11 @@ export class Game {
     for (const it of this.items) this.prepare(S, it);
     document.body.classList.toggle('roam', S.mode === 'roam');
     this.mapBtn.classList.toggle('on', this.s.night >= 1);
+    const A = this.ctx.audio, bed = S.mode === 'roam' ? BED[S.loc] : FALLBACK[S.def?.id];
+    A.setBed(bed ? bed[0] : null, bed ? bed[1] : 0.4);
+    if (S.mode === 'roam' && bed) A.playBed();
+    // a new place or story beat closes whatever panel was open
+    this.closePanels();
     if (S.player && !this.s.help) { clearTimeout(this._ht); this._ht = setTimeout(() => { if (!this.s.help && !this.choiceOpen) this.openHelp(true); }, 2600); }
   }
   prepare(S, it) {
@@ -431,6 +540,10 @@ export class Game {
     }
   }
   addItem(S, it) { this.prepare(S, it); }
+  closePanels() {
+    const ui = this.ctx.ui; if (ui.cardOpen) ui.closeCard(); if (ui.progOpen) ui.toggleProg(false);
+    for (const o of [this.jour, this.help, this.tree, this.detail]) o?.classList.remove('open');
+  }
   active(it) { return !(it.done && it.once) && (!it.when || it.when(this.S)); }
   screenOf(it, S) { v3.copy(it.at).project(S.camera); return { x: (v3.x * 0.5 + 0.5) * VP.w, y: (-v3.y * 0.5 + 0.5) * VP.h, front: v3.z < 1 && Math.abs(v3.x) < 1.02 && Math.abs(v3.y) < 1.02 }; }
   update(dt, S, ctx) {
@@ -466,7 +579,7 @@ export class Game {
       this.lab.classList.add('on'); document.body.style.cursor = 'pointer';
     } else if (!TOUCH) { this.lab.classList.remove('on'); document.body.style.cursor = ''; }
     // the back button shows whenever you are in a close-up
-    document.body.classList.toggle('closeup', !!(S.player && ((S.player.cine && !S.player.locked) || S.seated || S.scope || S.zoomed)));
+    document.body.classList.toggle('closeup', !!(S.player && (S.seated || S.scope || S.zoomed)));
     // waypoint for the current objective
     const g = typeof S.goal === 'function' ? S.goal() : S.goal;
     const show = g && this._obj && !this.choiceOpen && !S.player?.locked && !this.mapOpen;
@@ -499,17 +612,19 @@ export class Game {
   }
   activate(it, S, ctx) {
     const P = S.player?.pos;
+    let walking = false;
     if (P && Math.hypot(it.at.x - P.x, it.at.z - P.z) > it.reach && it.walk !== false && S.player.speed > 0) {
       this.ret = { pos: P.clone(), yaw: S.player.lookYaw, pitch: S.player.lookPitch };
       const d = v3.set(it.at.x - P.x, 0, it.at.z - P.z); const L = d.length(); d.multiplyScalar((L - it.reach * 0.7) / L);
-      S.player.walkTo(new THREE.Vector3(P.x + d.x, 0, P.z + d.z));
+      walking = true; S.player.face(it.at, 1);
+      S.player.walkTo(new THREE.Vector3(P.x + d.x, 0, P.z + d.z), () => { if (this.S === S) this.use(it, S, ctx); });
     }
     if (TOUCH) { // show the label briefly on tap
       const L = it.label || T.cards[it.card]?.title || (it.letter ? T.ui.letterLabel : null);
       const sp = this.screenOf(it, S);
       if (L) { this.lab.innerHTML = this.t(L); this.lab.style.transform = `translate(${sp.x + 14}px, ${sp.y - 44}px)`; this.lab.classList.add('on'); clearTimeout(this._lt); this._lt = setTimeout(() => this.lab.classList.remove('on'), 1600); }
     }
-    this.use(it, S, ctx);
+    if (!walking) this.use(it, S, ctx);
   }
   use(it, S, ctx) {
     if (!this.active(it)) return;
@@ -535,6 +650,7 @@ export class Game {
   goTo(S) {
     const g = typeof S.goal === 'function' ? S.goal() : S.goal; const Pl = S.player; if (!g || !Pl || Pl.locked) return;
     this.ret = null;
+    if (S.goTo) { S.goTo(); return; }   // scenes with a scripted route (the chandelier aisle)
     const fy = Pl.floorY(g.x, g.z), high = g.y > fy + 2.4, reachable = Pl.speed > 0 && Pl.inside(g.x, g.z);
     const look = new THREE.Vector3(g.x, g.y > 0.01 ? g.y : fy + 1.0, g.z);
     if (high || !reachable) { Pl.face(look, 1); return; }   // out of reach (a chandelier, a seat beyond the rail): just turn to it
