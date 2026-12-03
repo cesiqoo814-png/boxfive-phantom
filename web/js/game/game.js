@@ -309,8 +309,7 @@ export class Game {
   closeHelp() {
     this.help.classList.remove('open');
     if (document.body.dataset.intro !== 'help') return;
-    this.S.hold = this.S.t;
-    delete document.body.dataset.intro;
+    this.ctx.ui.releaseChapter(this.S);
   }
   hideEnding() { this.endEl.classList.remove('open'); document.body.classList.remove('ending'); }
 
@@ -351,12 +350,13 @@ export class Game {
     this.s.snaps[n] = clone({ ...this.s, snaps: undefined });
     this.save();
     const N = NIGHTS[n];
-    const go = () => { this._nightGo = null; this.nightEl.classList.remove('on'); this.openMap(); };
+    const go = () => { this._nightGo = null; this.nightEl.classList.remove('on'); document.body.classList.remove('night-title'); this.openMap(); };
     if (quick) { go(); return; }
     this.nightEl.querySelector('.nk').innerHTML = this.t(N.k);
     this.nightEl.querySelector('.nt').innerHTML = this.t(N.t);
     this.nightEl.querySelector('.ns').innerHTML = this.t(N.s);
     this.nightEl.querySelector('.nl').innerHTML = this.t({ zh: '点击继续', en: 'Tap to continue' });
+    document.body.classList.add('night-title');
     this.nightEl.classList.add('on'); this.ctx.audio.sfx('glass', { n: 6, spread: 1, v: 0.03 });
     this._nightGo = go; clearTimeout(this._nt); this._nt = setTimeout(() => this._nightGo?.(), 7000);
   }
@@ -532,7 +532,7 @@ export class Game {
   // Each interactable gets a small DOM marker (crisp, never blooms). Tapping the marker uses the item;
   // taps that miss fall back to the nearest marker on screen, so small things are easy to hit on a phone.
   setScene(S) {
-    this.items = S.items || []; this.S = S; this.hover = null; this.lab.classList.remove('on');
+    this.items = S.items || []; this.S = S; this.hover = null; this.hoverMk = null; this.lab.classList.remove('on');
     this.marks.innerHTML = '';
     S.loc = this.ctx.visit?.loc; S.night = this.ctx.visit?.night || this.s.night;
     for (const it of this.items) this.prepare(S, it);
@@ -543,7 +543,7 @@ export class Game {
     if (S.mode === 'roam' && bed) A.playBed();
     // a new place or story beat closes whatever panel was open
     this.closePanels();
-    // first time only: the how-to-play card comes right after the title card (see afterTitle); scenes without a title card get it after the transition
+    // first time only: the how-to-play card comes right after the title card; scenes without a title card get it after the transition
     clearTimeout(this._ht);
     if (S.player && !this.s.help && this.ctx.ui.chapUntil < 0) this._ht = setTimeout(() => { if (!this.s.help && !this.choiceOpen) this.openHelp(true); }, 300 + (S.hold || 0) * 1000);
   }
@@ -561,9 +561,8 @@ export class Game {
     }
   }
   addItem(S, it) { this.prepare(S, it); }
-  afterTitle(S) { if (S === this.S && S.player && !this.s.help && !this.choiceOpen) this.openHelp(true); }
   // while you read (how to play, an info card, a letter, the journal, the map) the story waits for you
-  storyPaused() { const ui = this.ctx.ui; return this.help.classList.contains('open') || ui.cardOpen || this.jour.classList.contains('open') || this.mapOpen || ui.progOpen; }
+  storyPaused() { const ui = this.ctx.ui; return !!this._nightGo || this.help.classList.contains('open') || ui.cardOpen || this.jour.classList.contains('open') || this.mapOpen || ui.progOpen; }
   closePanels() {
     const ui = this.ctx.ui; if (ui.cardOpen) ui.closeCard(); if (ui.progOpen) ui.toggleProg(false);
     for (const o of [this.jour, this.help, this.tree, this.detail]) o?.classList.remove('open');

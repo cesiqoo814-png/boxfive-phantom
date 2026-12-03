@@ -187,7 +187,7 @@ function go(id, opts = {}) {
   ctx.visit = opts.visit || { mode: 'event' };
   const nxt = def.build(ctx); nxt.def = def; nxt.t = 0; nxt.mode = ctx.visit.mode;
   // during the burn transition the new scene's words wait: subtitles, timed beats, chapter card, markers
-  nxt.hold = curS && !opts.cut ? (opts.mixDur || def.mixDur || 2.4) * 0.92 : 0;
+  nxt.hold = curS && !opts.cut ? (opts.mixDur || def.mixDur || 2.4) : 0;
   nxt.t = +(opts.t || 0);
   if (curS && !opts.cut) { prev = curS; mix = 0.0001; mixDur = opts.mixDur || def.mixDur || 2.4; }
   else if (curS) dispose(curS);
@@ -253,7 +253,7 @@ addEventListener('keydown', (e) => {
   if (document.body.dataset.intro) {
     if (document.body.dataset.intro === 'title' && ['Enter', ' '].includes(e.key)) {
       e.preventDefault();
-      if (!e.repeat) ui.finishPrologueTitle();
+      if (!e.repeat) ui.dismissChapter();
     }
     return;
   }
@@ -274,7 +274,7 @@ addEventListener('keyup', (e) => { ctx.keys.delete(e.key.toLowerCase()); curS?.o
 addEventListener('blur', () => ctx.keys.clear());
 let wheelAcc = 0, wheelLock = 0;
 addEventListener('wheel', (e) => {
-  if (ui.cardOpen || ui.progOpen || ctx.game?.jour.classList.contains('open')) return;
+  if (document.body.dataset.intro || ui.cardOpen || ui.progOpen || ctx.game?.jour.classList.contains('open')) return;
   if (curS?.player && !curS.noZoom) { if (e.ctrlKey) e.preventDefault(); curS.player.zoom(e.deltaY * (e.ctrlKey ? 4 : 1)); return; }
   if (curS?.onWheel?.(ctx, e)) return;
 }, { passive: false });

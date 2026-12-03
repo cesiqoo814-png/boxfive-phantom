@@ -729,17 +729,19 @@ body[data-lang="both"] .gdet .stub .sd .en { display: block; margin-top: 8px; fo
 }
 /* during a burn transition the HUD of the incoming scene stays hidden */
 body.xfade #sub, body.xfade #chapter, body.xfade .gobj, body.xfade .gmarks, body.xfade #hint, body.xfade #where, body.xfade .gbeacon { opacity: 0 !important; transition: opacity .3s; }
-/* Keep the room visible, with one readable layer throughout the prologue entrance. */
+/* Keep the room visible, with one readable layer throughout each scene entrance. */
 body[data-intro] #app > :not(#gl, #chapter, #chapterContinue, .ghelp) { visibility: hidden; }
 body[data-intro] #gl { pointer-events: none; }
-body[data-intro="help"] #chapter { visibility: hidden; }
-body[data-scene="prologue"] .ghelp:not(.open) { visibility: hidden; }
+body[data-intro="fade"] #chapter { transition: opacity var(--chapter-exit) ease; }
+body[data-intro="burn"] #chapter, body[data-intro="help"] #chapter { visibility: hidden; }
+.ghelp:not(.open) { visibility: hidden; }
 #chapterContinue:not([hidden]) {
   position: absolute; inset: 0; z-index: 25; width: 100%; height: 100%;
   display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
   padding: 0 1rem max(6vh, env(safe-area-inset-bottom)); background: transparent;
   font: inherit; font-size: 13px; letter-spacing: .12em; color: var(--gold);
 }
+body:is(.night-title, .mapping) :is(#sub, #where, #hint, #hots, #chapter, #next, .gmarks, .glab, .gobj, .gbeacon) { visibility: hidden; }
 /* the place label bottom-left steps aside while a subtitle is up */
 body.subon #where { opacity: 0; }
 #where { transition: opacity .5s; }

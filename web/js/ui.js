@@ -6,6 +6,7 @@ import { VP, store, TOUCH } from './platform.js';
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const v3 = new THREE.Vector3();
+const CHAPTER_FADE = 0.45; // seconds, shared with the opacity transition
 
 export class UI {
   constructor() {
@@ -24,7 +25,8 @@ export class UI {
     this.chap = $('#chapter'); this.nextBtn = $('#next'); this.ring = $('#ring'); this.prog = $('#prog');
     this.where = $('#where');
     this.chapterContinue = $('#chapterContinue');
-    this.chapterContinue.addEventListener('click', () => this.finishPrologueTitle());
+    this.chap.style.setProperty('--chapter-exit', CHAPTER_FADE + 's');
+    this.chapterContinue.addEventListener('click', () => this.dismissChapter());
     // language toggle
     for (const b of document.querySelectorAll('[data-setlang]')) b.addEventListener('click', () => this.setLang(b.dataset.setlang));
     this.setLang(this.lang);
@@ -80,10 +82,6 @@ export class UI {
     delete document.body.dataset.intro;
     this.chapterContinue.hidden = true;
     this.chap.classList.remove('on');
-    if (def.id === 'prologue') {
-      document.body.dataset.intro = 'burn';
-      this.chapterContinue.innerHTML = this.t({ zh: '点击屏幕继续', en: 'Tap to continue' });
-    }
     this.scenes = list; this.cur = i; this.buildProg();
     this.clearHots(); this.sub.classList.remove('on'); document.body.classList.remove('chapon', 'subon'); this.subKey = null; this.hintKey = null; this.hint.classList.remove('on');
     this.nextBtn.classList.remove('on');
@@ -100,16 +98,21 @@ export class UI {
       this.chap.innerHTML = `<div class="act">${this.t(act)}</div><div class="ttl">${this.t(ttl)}</div>${whr ? `<div class="whr">${this.t(whr)}</div>` : ''}`;
       this.chap.classList.remove('on'); void this.chap.offsetWidth;
       this.chapUntil = (def.chapterAt || 0.6);
-      this.chapShown = false;
+      document.body.dataset.intro = 'burn';
+      this.chapterContinue.innerHTML = this.t({ zh: '点击屏幕继续', en: 'Tap to continue' });
     } else this.chapUntil = -1;
   }
-  finishPrologueTitle() {
+  dismissChapter() {
     if (document.body.dataset.intro !== 'title') return;
-    document.body.dataset.intro = 'help';
+    document.body.dataset.intro = 'fade';
     this.chapterContinue.hidden = true;
     this.chap.classList.remove('on');
+    this.fadeEnd = this.ctx.cur().t + CHAPTER_FADE;
+  }
+  releaseChapter(scene) {
+    scene.hold = scene.t;
+    delete document.body.dataset.intro;
     document.body.classList.remove('chapon');
-    this.ctx.game.openHelp(true);
   }
   clearHots() { for (const [, h] of this.hots) h.el.remove(); this.hots.clear(); }
   update(dt, s, ctx) {
@@ -118,24 +121,22 @@ export class UI {
     if (intro) {
       if (intro === 'burn' && s.t >= this.chapUntil + (s.hold || 0)) {
         document.body.dataset.intro = 'title';
-        this.chapShown = true;
         this.chapHide = s.t + (def.chapterDur || 4.2);
         this.chap.classList.add('on');
         document.body.classList.add('chapon');
         this.chapterContinue.hidden = false;
       } else if (intro === 'title' && s.t >= this.chapHide) {
-        this.finishPrologueTitle();
+        this.dismissChapter();
+      } else if (intro === 'fade' && s.t >= this.fadeEnd) {
+        if (def.id === 'prologue' || (s.player && !ctx.game.s.help)) {
+          document.body.dataset.intro = 'help';
+          ctx.game.openHelp(true);
+        } else {
+          this.releaseChapter(s);
+        }
       }
       return;
     }
-    // chapter card
-    if (this.chapUntil >= 0 && !this.chapShown && s.t > this.chapUntil + (s.hold || 0)) {
-      this.chap.classList.add('on'); this.chapShown = true; this.chapHide = s.t + (def.chapterDur || 4.2);
-      // the title card comes first: the story clock (subtitles, timed beats) waits until it has faded
-      if (s.kt) s.hold = this.chapHide + 0.8;   // after the card has fully faded (and after the how-to-play card, which pauses the clock)
-      document.body.classList.add('chapon');
-    }
-    if (this.chapShown && s.t > this.chapHide && this.chap.classList.contains('on')) { this.chap.classList.remove('on'); document.body.classList.remove('chapon'); this.ctx.game?.afterTitle?.(s); }
     // subtitles: s.sub (key set by scene) or timed lines
     let key = s.sub ?? null;
     if (key == null && S.lines) for (const [t0, d, k] of S.lines) if (s.t >= t0 && s.t < t0 + d) key = k;

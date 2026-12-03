@@ -150,7 +150,7 @@ export default {
     const look = new THREE.Vector3();
     S.update = (dt, ctx) => {
       const t = S.t, P = ctx.pointer;
-      if (!roam && !S.pause) S.ride += dt * (n5 ? 2.1 : 1.7);
+      if (!roam && !S.pause && !document.body.dataset.intro && !G.storyPaused() && S === ctx.cur()) S.ride += dt * (n5 ? 2.1 : 1.7);
       if (n5 && S.ride > 16 && S.once('n5c')) S.sayNow(G.flag('raoulTrapped') ? 'n5c' : 'n5d', 6);
       if (n5 && S.ride > 34 && S.once('n5e')) S.sayNow('n5e', 5);
       if (!roam && !n5 && N === 1 && S.ride > 11 && S.once('siren')) siren(ctx);
