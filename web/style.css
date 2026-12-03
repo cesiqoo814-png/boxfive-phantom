@@ -746,3 +746,5 @@ body.compact #map .pin .flag text.ft { font-size: 16px; }
 /* one layer of words at a time: the place label hides under the title card and subtitles */
 body.chapon #where { opacity: 0; }
 body.compact #chapter { top: 44%; }
+/* an info card or letter always sits above whatever panel opened it (journal, ending, lists) */
+#card { z-index: 48; }

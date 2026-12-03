@@ -249,8 +249,9 @@ export class Game {
       body = STORY_ITEMS.map((i) => this.s.everItems.includes(i) ? got(this.t(NAME[i])) : lock(this.t(NAME[i]), HINT[i])).join(''); }
     if (k === 5) { this.openTree(this.endedId); return; }
     this.showDetail(`<div class="dk">${this.t(title)}</div><div class="dls">${body}</div>`);
-    this.detail.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => this.readLetter(b.dataset.l)));
-    this.detail.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => this.ctx.ui.openCard(b.dataset.c)));
+    // opening an item closes this list, so the letter / card is on top on its own
+    this.detail.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { this.detail.classList.remove('open'); this.readLetter(b.dataset.l); }));
+    this.detail.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { this.detail.classList.remove('open'); this.ctx.ui.openCard(b.dataset.c); }));
   }
   showDetail(html, cls = '') {
     if (!this.detail) {
